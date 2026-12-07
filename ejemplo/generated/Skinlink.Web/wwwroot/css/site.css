@@ -247,6 +247,12 @@
   color: var(--sl-texto-sobre-color) !important;
 }
 
+/* Color de categoría de la guía, para las rarezas */
+.text-bg-categoria {
+  color: var(--sl-texto-sobre-color) !important;
+  background-color: var(--sl-categoria) !important;
+}
+
 /* Cabecera de tabla de las vistas generadas */
 .table-light {
   --bs-table-color: var(--sl-texto);

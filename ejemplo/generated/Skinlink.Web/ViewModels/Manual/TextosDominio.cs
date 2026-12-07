@@ -20,7 +20,7 @@ public static class TextosDominio
     public static string ClaseRareza(Rareza rareza) => rareza switch
     {
         ejemplo.Domain.Enums.Rareza.Extraordinario => "text-bg-danger",
-        ejemplo.Domain.Enums.Rareza.Raro => "text-bg-primary",
+        ejemplo.Domain.Enums.Rareza.Raro => "text-bg-categoria",
         ejemplo.Domain.Enums.Rareza.Especial => "text-bg-info",
         ejemplo.Domain.Enums.Rareza.PocoComun => "text-bg-warning",
         _ => "text-bg-secondary"

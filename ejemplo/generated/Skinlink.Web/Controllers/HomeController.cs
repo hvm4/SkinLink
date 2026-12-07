@@ -1,12 +1,13 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Skinlink.Web.Utils.Security;
 using Skinlink.Web.ViewModels;
 
 namespace Skinlink.Web.Controllers;
 
 public sealed class HomeController : Controller
 {
-    public IActionResult Index() => View();
+    public IActionResult Index() => User.EsAdministrador() ? View() : View("Inicio");
 
     public IActionResult Privacy() => View();
 

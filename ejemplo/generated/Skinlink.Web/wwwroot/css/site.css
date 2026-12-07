@@ -97,6 +97,12 @@
   border-bottom: 1px solid var(--sl-borde);
 }
 
+.navbar .nav-link,
+.navbar .navbar-text,
+.navbar .btn {
+  white-space: nowrap;
+}
+
 .logo-skinlink {
   display: block;
   height: 28px;
@@ -274,3 +280,17 @@ body { min-width: 320px; }
 .form-control:focus, .form-select:focus { box-shadow: 0 0 0 .25rem rgba(255, 107, 26, .15); }
 
 code { color: var(--bs-code-color); }
+
+/* Portada */
+.hero-inicio-imagen {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 992px) {
+  .hero-inicio-imagen {
+    height: 100%;
+    object-fit: cover;
+  }
+}

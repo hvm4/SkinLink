@@ -1,46 +1,79 @@
 @model Skinlink.Web.ViewModels.ReclamarRecompensaViewModel
 @{
-    ViewData["Title"] = "Recompensa diaria";
+    ViewData["Title"] = "Bonificación diaria";
     var puedeReclamar = !Model.YaReclamadoHoy && Model.Cajas.Count > 0;
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Recompensa diaria</h1>
-        <p class="text-body-secondary mb-0">Una vez al día puedes abrir gratis una caja misteriosa gratuita: recibirás una skin en tu inventario y 25 puntos de experiencia.</p>
-    </div>
-    <form asp-action="ReclamarRecompensaDiaria" method="post">
-        <div class="card-body p-4">
-            <partial name="_MensajesOperacion" />
-            @if (Model.YaReclamadoHoy)
-            {
-                <div class="alert alert-info mb-0">Ya has reclamado la recompensa de hoy. Vuelve mañana.</div>
-            }
-            else if (Model.Cajas.Count == 0)
-            {
-                <div class="alert alert-warning mb-0">Ahora mismo no hay ninguna caja gratuita activa.</div>
-            }
-            else
-            {
-                <input type="hidden" name="p_oid" value="@Model.UsuarioId" />
-                <div class="mb-3" style="max-width: 24rem">
-                    <label for="p_caja_oid" class="form-label">Caja gratuita</label>
-                    <select id="p_caja_oid" name="p_caja_oid" class="form-select" required>
-                        <option value="">Selecciona una caja…</option>
-                        @foreach (var caja in Model.Cajas)
-                        {
-                            <option value="@caja.Value" selected="@(caja.Value == Model.CajaId?.ToString())">@caja.Text</option>
-                        }
-                    </select>
-                </div>
-            }
-        </div>
-        <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-            @if (puedeReclamar)
-            {
-                <button type="submit" class="btn btn-primary">Reclamar</button>
-            }
-            <a asp-action="Perfil" class="btn btn-outline-secondary">Volver a mi perfil</a>
-        </div>
-    </form>
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Mi cuenta</p>
+    <h1 class="h2 mb-1">Bonificación diaria</h1>
+    <p class="text-body-secondary mb-0">Una vez al día puedes abrir gratis una caja misteriosa: recibirás una skin en tu inventario y 25 puntos de experiencia. Sin compras ni depósitos.</p>
 </div>
+
+<partial name="_MensajesOperacion" />
+
+<form asp-action="ReclamarRecompensaDiaria" method="post">
+    <input type="hidden" name="p_oid" value="@Model.UsuarioId" />
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-7">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Elige tu caja gratuita</h2>
+                    @if (Model.YaReclamadoHoy)
+                    {
+                        <div class="alert alert-info mb-0">Ya has reclamado la recompensa de hoy. Vuelve mañana.</div>
+                    }
+                    else if (Model.Cajas.Count == 0)
+                    {
+                        <div class="alert alert-warning mb-0">Ahora mismo no hay ninguna caja gratuita activa.</div>
+                    }
+                    else
+                    {
+                        <div class="row row-cols-1 row-cols-sm-2 g-2" role="radiogroup" aria-label="Caja gratuita">
+                            @foreach (var caja in Model.Cajas)
+                            {
+                                var idCaja = "caja-" + caja.Value;
+                                <div class="col">
+                                    <input type="radio" class="btn-check" name="p_caja_oid" id="@idCaja" value="@caja.Value" required checked="@(caja.Value == Model.CajaId?.ToString())" />
+                                    <label class="btn btn-outline-secondary w-100 h-100 text-start p-3" for="@idCaja">
+                                        <span class="d-block small text-body-secondary">Caja gratuita</span>
+                                        <span class="d-block fw-semibold">@caja.Text</span>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-5">
+            <div class="card h-100 bg-primary-subtle border-primary-subtle">
+                <div class="card-body p-4 d-flex flex-column">
+                    <p class="small text-body-secondary mb-1">Una vez al día</p>
+                    <p class="cifra fs-2 fw-bold text-body-emphasis mb-1">+25 XP</p>
+                    @if (Model.YaReclamadoHoy)
+                    {
+                        <p class="small text-body-secondary mb-4">Ya reclamada hoy</p>
+                    }
+                    else if (Model.Cajas.Count == 0)
+                    {
+                        <p class="small text-warning mb-4">Sin cajas disponibles</p>
+                    }
+                    else
+                    {
+                        <p class="small text-success mb-4">Disponible ahora</p>
+                    }
+                    <div class="d-grid gap-2 mt-auto">
+                        @if (puedeReclamar)
+                        {
+                            <button type="submit" class="btn btn-primary">Reclamar bonificación</button>
+                        }
+                        <a asp-action="Perfil" class="btn btn-outline-secondary">Volver a mi perfil</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

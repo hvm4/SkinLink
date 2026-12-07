@@ -72,10 +72,39 @@
   --bs-form-invalid-border-color: var(--sl-error);
 }
 
-/* Barra de navegación */
+/* Tipografía: Inter para el texto y Roboto Mono para cifras y precios */
+:root {
+  --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-font-monospace: "Roboto Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.cifra {
+  font-family: var(--bs-font-monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barra de navegación y pie */
 .bg-navegacion {
   background-color: var(--sl-navegacion);
+}
+
+.navbar.bg-navegacion {
+  --bs-navbar-color: var(--sl-texto-secundario);
+  --bs-navbar-hover-color: var(--sl-texto);
+  --bs-navbar-active-color: var(--sl-acento);
+  --bs-navbar-brand-color: var(--sl-texto);
+  --bs-navbar-brand-hover-color: var(--sl-texto);
   border-bottom: 1px solid var(--sl-borde);
+}
+
+.logo-skinlink {
+  display: block;
+  height: 28px;
+  width: auto;
+}
+
+.texto-seguro {
+  color: var(--sl-exito);
 }
 
 /* Botones */

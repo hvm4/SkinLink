@@ -19,13 +19,19 @@ SkinLink/
         │   ├── Services/Generated      (CRUD, filtros: no editar)
         │   ├── Services/manual         (operaciones Custom)
         │   ├── UseCases/Generated
-        │   └── UseCases/manual         (operaciones CustomTransaction)
+        │   ├── UseCases/manual         (operaciones CustomTransaction)
+        │   └── Reglas/manual           (reglas de negocio compartidas: auditoría, reseñas)
         ├── ejemplo.Infrastructure/  <- repositorios, UnitOfWork, DbContext
         ├── ejemplo.Tests/
         │   ├── Generated/              (pruebas generadas)
         │   └── manual/                 (pruebas de las operaciones a mano)
         ├── InitializeDB/            <- crea la base de datos SQLite y carga los datos de demostración
         └── Skinlink.Web/            <- capa web ASP.NET Core MVC generada con HARIA Web
+            ├── Controllers/manual      (acciones propias de los controladores)
+            ├── Utils/manual, Utils/Security/manual
+            ├── ViewModels/Manual
+            ├── Views/<Controlador>/    (vistas generadas y vistas propias)
+            └── wwwroot/css/site.css    (estilos de la guía de estilo)
 ```
 
 ## Requisitos
@@ -156,14 +162,14 @@ Los roles se asignan al iniciar sesión en `Utils/Security/UsuarioClaims.cs` (pu
 - **Cualquier cuenta activa** (`Roles.Todos`): el resto. Un usuario solo ve su propia ficha (`Usuario/Details`) y solo reclama su propia recompensa diaria.
 - **CRUD genérico de HARIA (Crear, Editar, Eliminar)**: solo el administrador, en todas las entidades. La única alta genérica abierta a usuarios es la de `ResenaVendedor`, que para ellos se muestra como la pantalla propia "Valorar a un vendedor" (`Views/ResenaVendedor/Valorar.cshtml`). Los usuarios operan con sus pantallas: Poner a la venta, Editar precio, Cancelar venta, Proponer intercambio, ★ Favorito en Buscar activos, etc.
 - **Listados completos** de `Monedero`, `Transaccion` e `InventarioPrivado`: solo el administrador. En el detalle, un usuario solo ve su monedero, sus transacciones y su inventario (o un inventario público). Los listados genéricos de `ActivoDigital` y `ResenaVendedor` redirigen al usuario a Buscar activos y a la reputación pública.
-- `Utils/Security/AccionesSegunRolTagHelper.cs` (registrado en `Views/_ViewImports.cshtml`): oculta a quien no es administrador los enlaces Crear/Editar/Eliminar y los "Volver al listado" de listados reservados, también en las vistas generadas, sin modificarlas. Si una regeneración de HARIA Web rehace `_ViewImports.cshtml`, hay que volver a añadir `@addTagHelper *, Skinlink.Web`.
+- `Utils/Security/manual/AccionesSegunRolTagHelper.cs` (registrado en `Views/_ViewImports.cshtml`): oculta a quien no es administrador los enlaces Crear/Editar/Eliminar y los "Volver al listado" de listados reservados, también en las vistas generadas, sin modificarlas. Si una regeneración de HARIA Web rehace `_ViewImports.cshtml`, hay que volver a añadir `@addTagHelper *, Skinlink.Web`.
 - **Poner a la venta** (`/Venta/PonerALaVenta`, `Controllers/manual/VentaController.PonerALaVenta.cs`): el usuario elige un activo suyo y un precio; se crea la venta con `Venta.new` (vendedor = sesión) y se publica con `publicarVenta`. El modelo solo admite una venta por activo (relación 1 a 1 con clave única): una venta cancelada propia se reutiliza (sin volver a dar los +10 de experiencia, para que publicar y cancelar en bucle no sirva para acumularla) y un activo que ya se vendió no se puede volver a vender.
 - Las acciones con `[AllowAnonymous]` (búsqueda de activos y cajas) siguen siendo públicas.
 - En el código: `[Authorize(Roles = Roles.Administrador)]` o `Roles.Todos`; `User.GetUsuarioId()`, `User.EsAdministrador()`, `User.PuedeAccederAUsuario(id)`.
 - El login es con el **correo** y la contraseña (operación `login` del modelo con `p_correo`).
 - **La pantalla de login muestra la etiqueta "id" en el campo del correo, y se ha dejado así a propósito.** `Views/Account/Login.cshtml` y `ViewModels/LoginViewModel.cs` los genera HARIA Web enteros, sin ninguna región protegida: la etiqueta sale de la propiedad `Id` del modelo de login generado. Si se cambiara a mano, la siguiente regeneración de la web lo sobrescribiría y habría que repetirlo cada vez, con el riesgo de que alguien del grupo regenere y el cambio se pierda sin que nadie lo note. El campo acepta el correo y el login funciona; solo es el texto de la etiqueta.
 - Los roles van en la cookie: si se suspende a alguien con la sesión abierta, pierde el acceso al volver a iniciar sesión.
-- `Views/Home/Index.cshtml` es generado: si se regenera con "Update Home Page", hay que volver a poner el `if` que separa la portada del administrador (`_BusinessNavigation`) de la del resto (`_InicioUsuario`).
+- **Portada según el rol**: la decide `HomeController.Index`. El administrador ve `Views/Home/Index.cshtml` tal como lo genera HARIA Web (panel `_BusinessNavigation`) y el resto ve `Views/Home/Inicio.cshtml`, que muestra `_InicioUsuario`. Así `Index.cshtml` no se toca y regenerar la portada no rompe nada.
 
 ## Páginas de social y sistema (Skinlink.Web)
 
@@ -192,34 +198,48 @@ Toda la web sigue el mismo estándar para avisar del resultado de una operación
 | Controlador, error en un formulario que se vuelve a mostrar | `ModelState.AddModelError(string.Empty, this.MensajeDeError(ex));` |
 | Vista | `<partial name="_MensajesOperacion" />` (recuadro verde o rojo y resumen de validación) |
 
-`MensajeDeError` está en `Utils/MensajesUsuario.cs`. Los errores de negocio (`ModelException` lanzadas por los servicios y casos de uso) se muestran tal cual; cualquier otro error es técnico: se registra en el log del servidor y el usuario ve "No se ha podido completar la operación. Inténtalo de nuevo más tarde.". Así nunca se enseñan errores internos (SQL, nulos, trazas) en pantalla. Los mensajes que deba ver el usuario se lanzan como `ModelException` y en castellano.
+`MensajeDeError` está en `Utils/manual/MensajesUsuario.cs`. Los errores de negocio (`ModelException` lanzadas por los servicios y casos de uso) se muestran tal cual; cualquier otro error es técnico: se registra en el log del servidor y el usuario ve "No se ha podido completar la operación. Inténtalo de nuevo más tarde.". Así nunca se enseñan errores internos (SQL, nulos, trazas) en pantalla. Los mensajes que deba ver el usuario se lanzan como `ModelException` y en castellano.
 
-### Plantilla de las páginas
+## Diseño visual (Skinlink.Web)
 
-Todas las pantallas propias siguen la misma tarjeta que las vistas generadas por HARIA Web (ejemplo de referencia: `Views/Venta/PublicarVenta.cshtml`):
+La parte visual sigue la guía de estilo del grupo y los mockups de Figma, con **Bootstrap 5.3** (cargado desde CDN en `Views/Shared/_Layout.cshtml`). Los mockups se han tomado como orientación: se respeta lo que la aplicación ya hace y no se añaden funciones que no existen.
 
-```cshtml
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Título</h1>
-        <p class="text-body-secondary mb-0">Una frase que explica qué se hace en la página.</p>
-    </div>
-    <div class="card-body p-4">
-        <partial name="_MensajesOperacion" />
-        ...formulario, tabla o contenido...
-    </div>
-    <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-        <button type="submit" class="btn btn-primary">Acción principal</button>
-        <a asp-action="..." class="btn btn-outline-secondary">Volver a ...</a>
-    </div>
-</div>
-```
+### Base común
 
-- Si la página es un formulario, el `<form>` envuelve el cuerpo y el pie para que los botones queden en el pie.
-- Los botones de la página que no son la acción del formulario (crear, ir a otra sección) van a la derecha de la cabecera.
-- Las tablas usan `table table-hover align-middle` con `thead class="table-light"`; los textos secundarios, `text-body-secondary`.
-- Una sección secundaria con mucho contenido (p. ej. "Descuentos actuales") va en otra tarjeta igual debajo, con un `h2 class="h5"` en la cabecera.
-- `@section Scripts { ... }` va siempre fuera de la tarjeta, al final del archivo.
+- `wwwroot/css/site.css` define la paleta de la guía como variables (`--sl-acento`, `--sl-fondo`, `--sl-superficie`, `--sl-borde`…) y con ellas redefine las variables de Bootstrap (`--bs-body-bg`, `--bs-primary`, `--bs-danger`…). Toda la web, también las vistas generadas, hereda así el tema oscuro sin tocar su HTML.
+- `_Layout.cshtml` usa `data-bs-theme="dark"`, carga Inter (texto) y Roboto Mono (cifras), muestra el logo (`wwwroot/img/logo-skinlink.png`) y una barra de navegación según el rol que pasa a menú hamburguesa por debajo de 1200 px.
+- Clases propias, todas en `site.css`:
+
+| Clase | Uso |
+|---|---|
+| `cifra` | Precios, saldos y XP en Roboto Mono |
+| `text-bg-categoria` | Etiqueta con el color de categoría de la guía (rareza "Raro") |
+| `texto-seguro` | Texto verde "18+ · Login / Registro seguro" |
+| `bg-navegacion` | Fondo de la barra de navegación y del pie |
+
+`site.css` y `_Layout.cshtml` no llevan cabecera de HARIA Web, así que no se regeneran.
+
+### Normas para las vistas
+
+- **Primero móvil**: las clases sin prefijo son para móvil y se amplía con `sm`/`md`/`lg`/`xl`. Se prueba a 375, 768 y 1280 px.
+- Estructura de Bootstrap: `row` > `col-*`, formularios con `row g-3`, `form-label` y `form-control`, casillas con `form-check`.
+- **Una sola acción naranja (`btn-primary`) por pantalla**; el resto, `btn-outline-secondary` o enlaces.
+- Sin colores escritos en las vistas: salen de `site.css`. Sin mayúsculas en títulos.
+- Las vistas que genera HARIA Web (cabecera `HARIA-WEB GENERATED`) solo se cambian dentro de regiones `ENABLED`; si no tienen, su aspecto se ajusta desde `site.css`.
+- Vistas de referencia: `Views/Usuario/Registro.cshtml` (formulario), `Views/Home/_InicioUsuario.cshtml` (portada) y `Views/Usuario/ReclamarRecompensaDiaria.cshtml` (selección con tarjetas).
+
+Las pantallas propias que aún no se han rehecho siguen la tarjeta de las vistas generadas por HARIA Web (`card` con `card-header`, `card-body` y `card-footer`), que ya hereda el tema.
+
+### Partes de los mockups que no se implementan
+
+| Mockup | Motivo |
+|---|---|
+| "Continuar con Steam" y "¿Olvidaste tu contraseña?" | La aplicación no tiene login con Steam ni recuperación de contraseña |
+| Textos y composición de Iniciar sesión y Acceso denegado | `Account/Login.cshtml`, `Account/AccessDenied.cshtml` y `AccountController` son de HARIA Web y no tienen regiones protegidas: cualquier cambio se perdería al regenerar |
+| Saldo, notificaciones y avatar en la barra | El saldo no va en la sesión y no hay notificaciones ni foto de perfil |
+| "Recomendado para ti" y cajas destacadas en la portada | Requieren una operación de recomendación (pendiente en el modelo) e imágenes de las skins |
+| Canje de XP por recompensas en Bonificación diaria | La bonificación del modelo es abrir una caja gratuita y sumar 25 XP; no existe un saldo de XP canjeable |
+| Barra inferior de pestañas en móvil | La navegación móvil es el menú hamburguesa de la barra superior |
 
 ## Cobertura de requisitos de la propuesta
 
@@ -248,6 +268,32 @@ Todas las pantallas propias siguen la misma tarjeta que las vistas generadas por
 ## Normas de trabajo con HARIA
 
 - Nunca se edita nada fuera de las regiones `/*PROTECTED REGION ID(...) ENABLED START*/ ... /*PROTECTED REGION END*/`: al regenerar se pierde.
+- El código propio que no va en una región está en carpetas `manual/`: `Services/manual`, `UseCases/manual` y `Reglas/manual` (Application), `Controllers/manual`, `Utils/manual`, `Utils/Security/manual` y `ViewModels/Manual` (Web), y `ejemplo.Tests/manual`.
+- Las vistas propias están en `Views/<Controlador>/` porque ASP.NET Core MVC busca ahí las vistas de cada controlador. No llevan la cabecera `HARIA-WEB GENERATED`, así que HARIA Web no las regenera. Lo mismo ocurre con `HomeController.cs`, `_Layout.cshtml`, `site.css` y las imágenes de `wwwroot/img`.
 - La lógica propia va en `Services/manual` y `UseCases/manual`, un archivo por operación (`<Entidad>Service_<Operacion>.cs` o `<Entidad>UseCase_<Operacion>.cs`).
 - Tras cambiar `ejemplo.tdm`: regenerar con HARIA, ejecutar `InitializeDB` y lanzar `dotnet test` antes de subir los cambios. Las pruebas usan `InitializeDB/ejemploBDD.pruebas.db` (fichero ignorado por git); si el modelo cambia, se borra y la prueba lo vuelve a crear.
 - Si una región protegida desaparece del modelo, HARIA guarda su código en `generated/.haria/orphans`.
+
+## Entrega
+
+El `.zip` contiene `ejemplo.tdm`, `SkinLink.sln` (la solución que incluye la web) y la carpeta `generated` completa, sin `bin` ni `obj`. Desde `ejemplo`:
+
+```powershell
+# 1) Validar ejemplo.tdm en HARIA (sin errores), regenerar y comprobar con git status que no se pierde nada propio
+
+# 2) Comprobar que todo funciona
+cd generated\InitializeDB; dotnet run; cd ..\..
+dotnet build SkinLink.sln
+dotnet test SkinLink.sln
+dotnet run --project generated/Skinlink.Web --launch-profile https
+
+# 3) Limpiar (dotnet clean vacía bin/obj pero no borra las carpetas)
+dotnet clean generated/InitializeDB/InitializeDB.csproj
+dotnet clean generated/Skinlink.Web/Skinlink.Web.csproj
+Get-ChildItem generated -Directory -Recurse -Include bin,obj | Remove-Item -Recurse -Force
+Remove-Item generated\InitializeDB\logs -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item generated\InitializeDB\ejemploBDD.pruebas.db* -Force -ErrorAction SilentlyContinue
+
+# 4) Comprimir
+Compress-Archive -Path ejemplo.tdm, SkinLink.sln, generated -DestinationPath ..\..\SkinLink_entrega.zip -Force
+```

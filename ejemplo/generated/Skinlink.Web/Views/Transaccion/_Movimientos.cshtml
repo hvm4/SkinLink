@@ -1,0 +1,27 @@
+@model List<Skinlink.Web.ViewModels.TransaccionViewModel>
+@{
+    // El administrador ve movimientos de todos los monederos: se indica de cuál es cada uno.
+    var verMonedero = User.EsAdministrador();
+}
+
+<div class="card">
+    <ul class="list-group list-group-flush">
+        @foreach (var t in Model)
+        {
+            <li class="list-group-item bg-transparent p-3 px-md-4 d-flex justify-content-between align-items-start gap-3">
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="badge @(TextosMonedero.EsEntrada(t.Tipo) ? "text-bg-success" : "text-bg-secondary")">@TextosMonedero.Tipo(t.Tipo)</span>
+                        <span class="small text-body-secondary">@t.Fecha.ToString("d")</span>
+                        @if (verMonedero && t.MonederoLabel is not null)
+                        {
+                            <span class="small text-body-secondary">· monedero <span class="cifra">#@t.MonederoLabel</span></span>
+                        }
+                    </div>
+                    <div class="text-break">@t.Concepto</div>
+                </div>
+                <span class="cifra fw-semibold text-nowrap @TextosMonedero.ClaseImporte(t.Tipo)">@TextosMonedero.ImporteConSigno(t.Tipo, t.MontoValor, t.MontoDivisa)</span>
+            </li>
+        }
+    </ul>
+</div>

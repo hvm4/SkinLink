@@ -100,7 +100,10 @@ public partial class MonederoController
         {
             await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
             var useCase = new ejemplo.Application.UseCases.Monedero.MonederoUseCase(unitOfWork);
-            await useCase.DepositarFondosAsync(p_oid, p_monto, p_referenciaPago, p_pagoConfirmado);
+            var deposito = await useCase.DepositarFondosAsync(p_oid, p_monto, p_referenciaPago, p_pagoConfirmado);
+            // Depósito completado: pantalla de confirmación "Depósito realizado".
+            if (deposito is not null && deposito.Id > 0)
+                return RedirectToAction(nameof(DepositoRealizado), new { id = deposito.Id });
             TempData["Exito"] = $"Depósito realizado: {p_monto.Valor:N2} {p_monto.Divisa} (referencia {p_referenciaPago}).";
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -131,7 +134,10 @@ public partial class MonederoController
         {
             await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
             var useCase = new ejemplo.Application.UseCases.Monedero.MonederoUseCase(unitOfWork);
-            await useCase.RetirarSaldoWalletAsync(p_oid, p_monto, p_destino);
+            var retirada = await useCase.RetirarSaldoWalletAsync(p_oid, p_monto, p_destino);
+            // Retirada registrada: pantalla de confirmación "Retirada solicitada".
+            if (retirada is not null && retirada.Id > 0)
+                return RedirectToAction(nameof(RetiradaSolicitada), new { id = retirada.Id });
             TempData["Exito"] = $"Retirada realizada: {p_monto.Valor:N2} {p_monto.Divisa} hacia {p_destino}.";
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

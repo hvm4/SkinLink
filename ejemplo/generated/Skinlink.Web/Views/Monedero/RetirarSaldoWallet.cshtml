@@ -1,67 +1,121 @@
 @model Skinlink.Web.ViewModels.OperacionMonederoViewModel
 @{
     ViewData["Title"] = "Retirar saldo";
+    var esAdmin = User.EsAdministrador();
+    double? disponibleHoy = Model.RetiroMaximoDiario is double maximo ? Math.Max(0, maximo - Model.RetiradoHoy) : null;
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Retirar saldo</h1>
-        <p class="text-body-secondary mb-0">Retira saldo del monedero hacia un destino externo. No se puede retirar más del saldo disponible.</p>
-    </div>
-    <form asp-action="RetirarSaldoWallet" method="post">
-        @Html.AntiForgeryToken()
-        <div class="card-body p-4">
-            <partial name="_MensajesOperacion" />
-
-            @if (!Model.Monederos.Any())
-            {
-                <div class="alert alert-warning mb-0">No hay ningún monedero disponible para operar.</div>
-            }
-            else
-            {
-                <div class="mb-3">
-                    <label for="p_oid" class="form-label">Monedero</label>
-                    <select id="p_oid" name="p_oid" asp-items="Model.Monederos" class="form-select" required>
-                        @if (!Model.MonederoFijo)
-                        {
-                            <option value="">Selecciona...</option>
-                        }
-                    </select>
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-sm-6">
-                        <label for="p_monto_Valor" class="form-label">Importe</label>
-                        <input id="p_monto_Valor" name="p_monto.Valor" type="text" inputmode="decimal" data-haria-number="true" data-haria-decimal="@System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator" class="form-control" required />
-                    </div>
-                    <div class="col-sm-6">
-                        <label for="p_monto_Divisa" class="form-label">Divisa</label>
-                        <input id="p_monto_Divisa" name="p_monto.Divisa" class="form-control" value="@Model.Divisa" required />
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label for="p_destino" class="form-label">Destino</label>
-                    <input id="p_destino" name="p_destino" class="form-control" maxlength="200" placeholder="Cuenta o monedero externo" required />
-                </div>
-            }
-        </div>
-        @if (Model.Monederos.Any())
-        {
-            <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-                <button type="submit" class="btn btn-primary">Retirar</button>
-                @if (User.EsAdministrador())
-                {
-                    <a asp-controller="Monedero" asp-action="Index" class="btn btn-outline-secondary">Volver a monederos</a>
-                }
-                else
-                {
-                    <a asp-controller="Usuario" asp-action="Perfil" class="btn btn-outline-secondary">Volver a mi perfil</a>
-                }
-            </div>
-        }
-    </form>
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Monedero</p>
+    <h1 class="h2 mb-1">Retirar saldo</h1>
+    <p class="text-body-secondary mb-0">Retira saldo del monedero hacia una cuenta o monedero externo. No se puede retirar más del saldo disponible.</p>
 </div>
+
+<partial name="_MensajesOperacion" />
+
+@if (!Model.Monederos.Any())
+{
+    <div class="alert alert-warning">No hay ningún monedero disponible para operar.</div>
+    <a asp-controller="Usuario" asp-action="Perfil" class="btn btn-outline-secondary">Volver a mi perfil</a>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-7 order-2 order-lg-1">
+            <form asp-action="RetirarSaldoWallet" method="post" class="card h-100">
+                @Html.AntiForgeryToken()
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Datos de la retirada</h2>
+                    @if (!Model.IdentidadVerificada)
+                    {
+                        <div class="alert alert-warning">Para retirar saldo hay que tener la identidad verificada.</div>
+                    }
+                    <div class="row g-3">
+                        @if (Model.MonederoFijo)
+                        {
+                            <input type="hidden" name="p_oid" value="@Model.MonederoId" />
+                        }
+                        else
+                        {
+                            <div class="col-12">
+                                <label for="p_oid" class="form-label">Monedero</label>
+                                <select id="p_oid" name="p_oid" asp-items="Model.Monederos" class="form-select" required data-recargar-monedero>
+                                    <option value="">Selecciona...</option>
+                                </select>
+                            </div>
+                        }
+                        <div class="col-12">
+                            <label for="p_destino" class="form-label">Destino</label>
+                            <input id="p_destino" name="p_destino" class="form-control" maxlength="200" placeholder="Cuenta o monedero externo" required />
+                        </div>
+                        <div class="col-8">
+                            <label for="p_monto_Valor" class="form-label">Importe</label>
+                            <input id="p_monto_Valor" name="p_monto.Valor" type="text" inputmode="decimal" data-haria-number="true" data-haria-decimal="@System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator" class="form-control cifra" placeholder="0,00" required />
+                        </div>
+                        <div class="col-4">
+                            <label for="p_monto_Divisa" class="form-label">Divisa</label>
+                            <input id="p_monto_Divisa" name="p_monto.Divisa" class="form-control" value="@Model.Divisa" required />
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 px-4 pb-4 pt-0 d-grid d-sm-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Retirar saldo</button>
+                    @if (esAdmin)
+                    {
+                        <a asp-controller="Monedero" asp-action="Index" class="btn btn-outline-secondary">Volver a monederos</a>
+                    }
+                    else
+                    {
+                        <a asp-action="DepositarFondos" class="btn btn-outline-secondary">Volver al monedero</a>
+                    }
+                </div>
+            </form>
+        </div>
+
+        <div class="col-12 col-lg-5 order-1 order-lg-2">
+            <div class="card h-100 bg-primary-subtle border-primary-subtle">
+                <div class="card-body p-4">
+                    <p class="small text-body-secondary mb-1">Saldo disponible@(esAdmin && Model.Propietario is not null ? " · " + Model.Propietario : "")</p>
+                    @if (Model.SaldoDisponible is double saldo)
+                    {
+                        <p class="cifra fs-2 fw-bold text-body-emphasis mb-3">@TextosDominio.Precio(saldo, Model.Divisa)</p>
+                    }
+                    else
+                    {
+                        <p class="text-body-secondary mb-3">Elige un monedero para ver su saldo.</p>
+                    }
+                    <dl class="row small mb-0">
+                        @if (Model.RetiroMinimo is double minimo)
+                        {
+                            <dt class="col-7 fw-normal text-body-secondary">Mínimo por retirada</dt>
+                            <dd class="col-5 text-end cifra">@TextosDominio.Precio(minimo, Model.Divisa)</dd>
+                        }
+                        @if (Model.RetiroMaximoDiario is double maximoDiario)
+                        {
+                            <dt class="col-7 fw-normal text-body-secondary">Máximo diario</dt>
+                            <dd class="col-5 text-end cifra">@TextosDominio.Precio(maximoDiario, Model.Divisa)</dd>
+                        }
+                        @if (Model.MonederoId is not null && disponibleHoy is double resto)
+                        {
+                            <dt class="col-7 fw-normal text-body-secondary mb-0">Aún puedes retirar hoy</dt>
+                            <dd class="col-5 text-end cifra fw-semibold text-body-emphasis mb-0">@TextosDominio.Precio(resto, Model.Divisa)</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/haria-numbers.js" asp-append-version="true"></script>
+    <script>
+        // Administrador: al cambiar de monedero se recarga la página para ver su saldo y sus límites.
+        document.querySelectorAll('select[data-recargar-monedero]').forEach(function (select) {
+            select.addEventListener('change', function () {
+                if (select.value) window.location.search = '?p_oid=' + encodeURIComponent(select.value);
+            });
+        });
+    </script>
 }

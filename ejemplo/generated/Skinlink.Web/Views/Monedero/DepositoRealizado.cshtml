@@ -1,0 +1,44 @@
+@model Skinlink.Web.ViewModels.MovimientoMonederoViewModel
+@{
+    ViewData["Title"] = "Depósito realizado";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-9 col-lg-7 col-xl-6">
+        <div class="card">
+            <div class="card-body p-4">
+                <span class="badge text-bg-success mb-3">Depósito realizado</span>
+                <h1 class="h3 mb-1">Has añadido <span class="cifra">@TextosDominio.Precio(Model.Importe, Model.Divisa)</span></h1>
+                <p class="text-body-secondary">El importe ya está disponible en @(Model.EsTitular ? "tu monedero" : "el monedero de " + Model.Titular). Operación <span class="cifra">#@Model.TransaccionId</span>.</p>
+
+                <dl class="row mb-4">
+                    <dt class="col-5 fw-normal text-body-secondary">Importe</dt>
+                    <dd class="col-7 cifra fw-bold text-success">+@TextosDominio.Precio(Model.Importe, Model.Divisa)</dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Concepto</dt>
+                    <dd class="col-7 text-break">@Model.Concepto</dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Fecha</dt>
+                    <dd class="col-7">@Model.Fecha.ToString("g")</dd>
+                    @if (!Model.EsTitular)
+                    {
+                        <dt class="col-5 fw-normal text-body-secondary">Titular</dt>
+                        <dd class="col-7">@Model.Titular</dd>
+                    }
+                    @if (Model.SaldoDisponible is double saldo)
+                    {
+                        <dt class="col-5 fw-normal text-body-secondary mb-0">Saldo disponible</dt>
+                        <dd class="col-7 cifra fw-bold text-body-emphasis mb-0">@TextosDominio.Precio(saldo, Model.DivisaSaldo)</dd>
+                    }
+                </dl>
+
+                <div class="d-grid d-sm-flex gap-2">
+                    @if (Model.EsTitular)
+                    {
+                        <a asp-controller="ActivoDigital" asp-action="Buscar" class="btn btn-primary">Explorar el marketplace</a>
+                    }
+                    <a asp-action="DepositarFondos" asp-route-p_oid="@Model.MonederoId" class="btn btn-outline-secondary">Volver al monedero</a>
+                    <a asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas" class="btn btn-outline-secondary">@(Model.EsTitular ? "Mis movimientos" : "Ver transacciones")</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

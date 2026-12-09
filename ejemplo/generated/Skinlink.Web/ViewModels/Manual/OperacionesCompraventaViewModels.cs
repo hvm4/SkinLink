@@ -10,6 +10,22 @@ public sealed class OperacionMonederoViewModel
     public bool MonederoFijo { get; set; }
 
     public string Divisa { get; set; } = "EUR";
+
+    /// <summary>Saldo del monedero seleccionado (null si no hay ninguno seleccionado).</summary>
+    public double? SaldoDisponible { get; set; }
+    public double? SaldoPendiente { get; set; }
+    public string? Propietario { get; set; }
+
+    /// <summary>El titular tiene la identidad verificada (necesario para retirar).</summary>
+    public bool IdentidadVerificada { get; set; } = true;
+
+    /// <summary>Últimos movimientos del monedero seleccionado (pantalla Monedero).</summary>
+    public List<TransaccionViewModel> UltimosMovimientos { get; set; } = new();
+
+    /// <summary>Límites de retirada de la configuración del sistema (pantalla Retirar saldo).</summary>
+    public double? RetiroMinimo { get; set; }
+    public double? RetiroMaximoDiario { get; set; }
+    public double RetiradoHoy { get; set; }
 }
 
 public sealed class VentaOperacionItem

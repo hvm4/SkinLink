@@ -1,80 +1,90 @@
 @model Skinlink.Web.ViewModels.TransaccionFiltroFechasViewModel
 @using Skinlink.Web.ViewModels
 @{
-    ViewData["Title"] = "Transacciones por rango de fechas";
+    var esAdmin = User.EsAdministrador();
+    ViewData["Title"] = esAdmin ? "Transacciones" : "Mis movimientos";
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Transacciones por rango de fechas</h1>
+<div class="mb-4 d-flex flex-column flex-md-row align-items-md-end justify-content-md-between gap-3">
+    <div>
+        <p class="small fw-semibold text-primary mb-1">Monedero</p>
+        <h1 class="h2 mb-1">@ViewData["Title"]</h1>
         <p class="text-body-secondary mb-0">
-            @(Model.Buscado && Model.SoloMisMovimientos
-                ? "Se muestran solo los movimientos de tu monedero."
-                : "Indica el intervalo (ambos días incluidos).")
+            @(esAdmin
+                ? "Movimientos de todos los monederos. Indica el intervalo (ambos días incluidos)."
+                : "Depósitos, retiradas, compras, ventas y aperturas de cajas de tu monedero. Indica el intervalo (ambos días incluidos).")
         </p>
     </div>
-    <div class="card-body p-4">
-        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="d-grid d-sm-flex gap-2">
+        @if (esAdmin)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Ver todas</a>
+            <a asp-action="ValidarSaldoMonedero" class="btn btn-outline-secondary">Comprobar saldo</a>
+        }
+        else
+        {
+            <a asp-controller="Monedero" asp-action="DepositarFondos" class="btn btn-outline-secondary">Ir al monedero</a>
+        }
+    </div>
+</div>
 
-        <form asp-action="FiltrarTransaccionesPorRangoFechas" method="get" class="row g-3 align-items-end mb-4">
-            <div class="col-sm-4">
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link active" aria-current="page" asp-action="FiltrarTransaccionesPorRangoFechas">Por fechas</a></li>
+    <li class="nav-item"><a class="nav-link" asp-action="FiltrarTransaccionesPorTipo">Por tipo</a></li>
+</ul>
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<form asp-action="FiltrarTransaccionesPorRangoFechas" method="get" class="card mb-4">
+    <div class="card-body p-3 p-md-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-6 col-md-4">
                 <label for="p_fechaInicio" class="form-label">Desde</label>
                 <input id="p_fechaInicio" name="p_fechaInicio" type="date" class="form-control"
                        value="@Model.FechaInicio.ToString("yyyy-MM-dd")" required />
             </div>
-            <div class="col-sm-4">
+            <div class="col-6 col-md-4">
                 <label for="p_fechaFin" class="form-label">Hasta</label>
                 <input id="p_fechaFin" name="p_fechaFin" type="date" class="form-control"
                        value="@Model.FechaFin.ToString("yyyy-MM-dd")" required />
             </div>
-            <div class="col-sm-4">
+            <div class="col-12 col-md-4 d-grid">
                 <button type="submit" class="btn btn-primary">Filtrar</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Ver todas</a>
             </div>
-        </form>
-
-        @if (Model.Buscado)
-        {
-            @if (!Model.Resultados.Any())
-            {
-                <div class="alert alert-info mb-0">No hay transacciones en ese intervalo.</div>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead>
-                            <tr>
-                                <th>Fecha</th>
-                                <th>Tipo</th>
-                                <th>Concepto</th>
-                                <th>Monedero</th>
-                                <th class="text-end">Importe</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var t in Model.Resultados)
-                            {
-                                var entrada = TransaccionFiltroFechasViewModel.EsEntrada(t.Tipo);
-                                <tr>
-                                    <td>@t.Fecha.ToString("d")</td>
-                                    <td>@t.Tipo</td>
-                                    <td>@t.Concepto</td>
-                                    <td>@t.MonederoLabel</td>
-                                    <td class="text-end @(entrada ? "text-success" : "text-danger")">
-                                        @(entrada ? "+" : "−")@t.MontoValor.ToString("N2") @t.MontoDivisa
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                        <tfoot>
-                            <tr><th colspan="4" class="text-end">Entradas</th><th class="text-end text-success">+@Model.TotalEntradas.ToString("N2") @Model.Divisa</th></tr>
-                            <tr><th colspan="4" class="text-end">Salidas</th><th class="text-end text-danger">−@Model.TotalSalidas.ToString("N2") @Model.Divisa</th></tr>
-                            <tr><th colspan="4" class="text-end">Balance</th><th class="text-end">@Model.Balance.ToString("N2") @Model.Divisa</th></tr>
-                        </tfoot>
-                    </table>
-                </div>
-            }
-        }
+        </div>
     </div>
-</div>
+</form>
+
+@if (Model.Buscado)
+{
+    @if (!Model.Resultados.Any())
+    {
+        <div class="alert alert-info mb-0">No hay movimientos en ese intervalo.</div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-sm-3 g-3 mb-3">
+            <div class="col">
+                <div class="card h-100"><div class="card-body p-3">
+                    <p class="small text-body-secondary mb-1">Entradas</p>
+                    <p class="cifra fs-4 fw-bold text-success mb-0">+@TextosDominio.Precio(Model.TotalEntradas, Model.Divisa)</p>
+                </div></div>
+            </div>
+            <div class="col">
+                <div class="card h-100"><div class="card-body p-3">
+                    <p class="small text-body-secondary mb-1">Salidas</p>
+                    <p class="cifra fs-4 fw-bold text-body-emphasis mb-0">−@TextosDominio.Precio(Model.TotalSalidas, Model.Divisa)</p>
+                </div></div>
+            </div>
+            <div class="col">
+                <div class="card h-100 bg-primary-subtle border-primary-subtle"><div class="card-body p-3">
+                    <p class="small text-body-secondary mb-1">Balance</p>
+                    <p class="cifra fs-4 fw-bold text-body-emphasis mb-0">@TextosDominio.Precio(Model.Balance, Model.Divisa)</p>
+                </div></div>
+            </div>
+        </div>
+
+        <h2 class="h5 mb-3">Movimientos <span class="text-body-secondary">(<span class="cifra">@Model.Resultados.Count</span>)</span></h2>
+        <partial name="_Movimientos" model="Model.Resultados" />
+    }
+}

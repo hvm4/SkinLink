@@ -196,6 +196,43 @@ public sealed class ManualOperationTestsCuentasDescuentosCajasBloqueoYFiltros
         }
     }
 
+    [Fact]
+    public async Task CajaMisteriosa_AbrirCajaSorpresa_Debe_Rechazar_Caja_Gratuita_Y_Recompensa_Diaria_Solo_Una_Vez()
+    {
+        var (connection, options) = CreateInMemorySqlite();
+        try
+        {
+            await using var db = new ejemploDbContext(options);
+            await using var uow = new UnitOfWork(db);
+
+            var inv = NuevoInventario();
+            var usuario = NuevoUsuario("Gorron", 10, inv);
+            await uow.UsuarioRepository.SaveAsync(usuario);
+            var activoBase = NuevoActivo("Recompensa", inv);
+            await uow.ActivoDigitalRepository.SaveAsync(activoBase);
+
+            var gratis = new CajaMisteriosa { Nombre = "Gratis", PrecioApertura = new Moneda { Valor = 0, Divisa = "EUR" }, Activa = true };
+            await uow.CajaMisteriosaRepository.SaveAsync(gratis);
+            var drop = new ProbabilidadDrop { Caja = gratis, ActivoRecompensa = activoBase, PorcentajeDrop = 100.0 };
+            gratis.Probabilidades.Add(drop);
+            await uow.ProbabilidadDropRepository.SaveAsync(drop);
+
+            // Abrirla como una caja de pago no se permite: no da skin ni experiencia.
+            await Assert.ThrowsAsync<ModelException>(() => new CajaMisteriosaUseCase(uow).AbrirCajaSorpresaAsync(gratis.Id, usuario.Id));
+            Assert.Equal(0, usuario.Experiencia);
+
+            // Con la bonificación diaria se abre una vez; la segunda vez el mismo día se rechaza.
+            var usuarioUseCase = new global::ejemplo.Application.UseCases.Usuario.UsuarioUseCase(uow);
+            await usuarioUseCase.ReclamarRecompensaDiariaAsync(usuario.Id, gratis.Id);
+            await Assert.ThrowsAsync<ModelException>(() => usuarioUseCase.ReclamarRecompensaDiariaAsync(usuario.Id, gratis.Id));
+            Assert.Equal(25, usuario.Experiencia);
+        }
+        finally
+        {
+            connection.Dispose();
+        }
+    }
+
     // ---------------- bloquear / desbloquear ----------------
 
     [Fact]

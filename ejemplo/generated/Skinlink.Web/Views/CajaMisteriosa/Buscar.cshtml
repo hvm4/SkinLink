@@ -1,81 +1,107 @@
 @model CajaBusquedaViewModel
 @{
     ViewData["Title"] = "Cajas misteriosas";
+    var filtrosAbiertos = Model.FiltroAplicado is null;
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Cajas misteriosas</h1>
+<div class="mb-4 d-flex flex-column flex-md-row align-items-md-end justify-content-md-between gap-3">
+    <div>
+        <p class="small fw-semibold text-primary mb-1">Apertura de cajas</p>
+        <h1 class="h2 mb-1">Cajas misteriosas</h1>
         <p class="text-body-secondary mb-0">Filtra las cajas activas o por precio de apertura y consulta sus probabilidades antes de abrirlas.</p>
     </div>
-    <div class="card-body p-4">
-        <partial name="_MensajesOperacion" />
+    @if (User.IsInRole(Roles.Usuario))
+    {
+        <div class="d-grid d-sm-flex gap-2">
+            <a asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria" class="btn btn-outline-secondary">Caja gratuita diaria</a>
+        </div>
+    }
+</div>
 
-        <div class="row g-3 mb-4">
-            <div class="col-md-4">
-                <form asp-action="FiltrarCajasActivas" method="get" class="card card-body h-100">
-                    <p class="mb-2">Cajas disponibles ahora mismo.</p>
+<partial name="_MensajesOperacion" />
+
+@* En móvil los filtros se pliegan tras la primera búsqueda; desde md siempre se ven. *@
+<button type="button" class="btn btn-outline-secondary w-100 d-md-none mb-3" data-bs-toggle="collapse" data-bs-target="#filtros-cajas" aria-expanded="@(filtrosAbiertos ? "true" : "false")" aria-controls="filtros-cajas">
+    Filtros
+</button>
+
+<div id="filtros-cajas" class="collapse d-md-block @(filtrosAbiertos ? "show" : "")">
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <form asp-action="FiltrarCajasActivas" method="get" class="card h-100">
+                <div class="card-body p-3 d-flex flex-column gap-2">
+                    <p class="fw-semibold mb-0">Cajas activas</p>
+                    <p class="small text-body-secondary mb-0">Las cajas que se pueden abrir ahora mismo.</p>
                     <button type="submit" class="btn btn-primary mt-auto">Ver cajas activas</button>
-                </form>
-            </div>
-            <div class="col-md-8">
-                <form asp-action="FiltrarCajasPorPrecioApertura" method="get" class="card card-body h-100">
-                    <div class="row g-2 align-items-end">
-                        <div class="col-sm-4">
-                            <label for="p_precioMinimo" class="form-label">Precio mínimo</label>
+                </div>
+            </form>
+        </div>
+        <div class="col-12 col-md-8">
+            <form asp-action="FiltrarCajasPorPrecioApertura" method="get" class="card h-100">
+                <div class="card-body p-3 d-flex flex-column gap-2">
+                    <p class="fw-semibold mb-0">Precio de apertura</p>
+                    <div class="row g-2 align-items-end mt-auto">
+                        <div class="col-6 col-sm-4">
+                            <label for="p_precioMinimo" class="form-label">Mínimo</label>
                             <input id="p_precioMinimo" name="p_precioMinimo" type="text" inputmode="decimal"
-                                   value="@(Model.PrecioMinimo?.ToString("0.##") ?? "0")" class="form-control" required />
+                                   value="@(Model.PrecioMinimo?.ToString("0.##") ?? "0")" class="form-control cifra" required />
                         </div>
-                        <div class="col-sm-4">
-                            <label for="p_precioMaximo" class="form-label">Precio máximo</label>
+                        <div class="col-6 col-sm-4">
+                            <label for="p_precioMaximo" class="form-label">Máximo</label>
                             <input id="p_precioMaximo" name="p_precioMaximo" type="text" inputmode="decimal"
-                                   value="@(Model.PrecioMaximo?.ToString("0.##") ?? "100")" class="form-control" required />
+                                   value="@(Model.PrecioMaximo?.ToString("0.##") ?? "100")" class="form-control cifra" required />
                         </div>
-                        <div class="col-sm-4">
-                            <button type="submit" class="btn btn-primary w-100">Filtrar por precio</button>
+                        <div class="col-12 col-sm-4 d-grid">
+                            <button type="submit" class="btn btn-outline-secondary">Filtrar por precio</button>
                         </div>
                     </div>
-                </form>
-            </div>
-        </div>
-
-        @if (Model.FiltroAplicado is not null)
-        {
-            <h2 class="h5">@Model.FiltroAplicado <span class="text-body-secondary">(@Model.Resultados.Count resultados)</span></h2>
-            @if (Model.Resultados.Count == 0)
-            {
-                <p class="text-body-secondary">No hay cajas que cumplan el filtro.</p>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Nombre</th>
-                                <th>Precio de apertura</th>
-                                <th>Activa</th>
-                                <th>Posibles recompensas</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                        @foreach (var caja in Model.Resultados)
-                        {
-                            <tr>
-                                <td>@caja.Nombre</td>
-                                <td>@caja.PrecioAperturaValor.ToString("0.00") @caja.PrecioAperturaDivisa</td>
-                                <td>@(caja.Activa ? "Sí" : "No")</td>
-                                <td>@Model.Recompensas.GetValueOrDefault(caja.Id)</td>
-                                <td class="text-end">
-                                    <a asp-action="Abrir" asp-route-id="@caja.Id" class="btn btn-sm btn-outline-primary">Ver probabilidades y abrir</a>
-                                </td>
-                            </tr>
-                        }
-                        </tbody>
-                    </table>
                 </div>
-            }
-        }
+            </form>
+        </div>
     </div>
 </div>
+
+@if (Model.FiltroAplicado is not null)
+{
+    <h2 class="h5 mb-3">@Model.FiltroAplicado <span class="text-body-secondary">(<span class="cifra">@Model.Resultados.Count</span> resultados)</span></h2>
+    @if (Model.Resultados.Count == 0)
+    {
+        <div class="alert alert-info">No hay cajas que cumplan el filtro.</div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3">
+            @foreach (var caja in Model.Resultados)
+            {
+                var recompensas = Model.Recompensas.GetValueOrDefault(caja.Id);
+                <div class="col">
+                    <article class="card h-100">
+                        <div class="card-body p-3 p-md-4 d-flex flex-column">
+                            <div class="d-flex flex-wrap gap-2 mb-2">
+                                @if (caja.Activa)
+                                {
+                                    <span class="badge text-bg-success">Activa</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">No disponible</span>
+                                }
+                                @if (caja.PrecioAperturaValor <= 0)
+                                {
+                                    <span class="badge text-bg-categoria">Gratuita</span>
+                                }
+                            </div>
+                            <h3 class="h5 mb-1">@caja.Nombre</h3>
+                            <p class="small text-body-secondary mb-3"><span class="cifra">@recompensas</span> @(recompensas == 1 ? "posible recompensa" : "posibles recompensas")</p>
+                            <p class="small text-body-secondary mb-0">Precio de apertura</p>
+                            <p class="cifra fs-4 fw-bold text-body-emphasis mb-3">@TextosDominio.Precio(caja.PrecioAperturaValor, caja.PrecioAperturaDivisa)</p>
+                            <div class="d-grid mt-auto">
+                                <a asp-action="Abrir" asp-route-id="@caja.Id" class="btn btn-outline-secondary">Ver probabilidades y abrir</a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+}

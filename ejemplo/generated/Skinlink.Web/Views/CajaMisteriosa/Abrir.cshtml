@@ -2,107 +2,180 @@
 @{
     ViewData["Title"] = Model.Caja.Nombre;
     var caja = Model.Caja;
+    var precio = TextosDominio.Precio(caja.PrecioAperturaValor, caja.PrecioAperturaDivisa);
     var puedePagar = Model.SaldoUsuario is double saldo
         && saldo >= caja.PrecioAperturaValor
         && string.Equals(Model.DivisaUsuario, caja.PrecioAperturaDivisa, StringComparison.OrdinalIgnoreCase);
     var puedeOperar = Model.Autenticado && caja.Activa && Model.Probabilidades.Count > 0;
+    // Las cajas gratuitas solo se abren una vez al día, desde la bonificación diaria.
+    var esGratuita = caja.PrecioAperturaValor <= 0;
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">
-            @caja.Nombre
-            @if (!caja.Activa) { <span class="badge text-bg-secondary ms-2 align-middle fs-6">No disponible</span> }
-        </h1>
-        <p class="text-body-secondary mb-0">
-            Precio de apertura: <strong>@caja.PrecioAperturaValor.ToString("0.00") @caja.PrecioAperturaDivisa</strong>.
-            Consulta las probabilidades, simula una apertura gratis o ábrela con tu saldo.
-        </p>
-    </div>
-    <div class="card-body p-4">
-        <partial name="_MensajesOperacion" />
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Apertura de cajas</p>
+    <h1 class="h2 mb-1">
+        @caja.Nombre
+        @if (!caja.Activa) { <span class="badge text-bg-secondary ms-2 align-middle fs-6">No disponible</span> }
+    </h1>
+    <p class="text-body-secondary mb-0">Consulta las probabilidades, simula una apertura gratis o ábrela con tu saldo.</p>
+</div>
 
-        @if (Model.Resultado is ActivoDigitalViewModel r)
-        {
-            <div class="card card-body mb-4 @(Model.ResultadoEsSimulacion ? "border-info" : "border-success")">
-                <h2 class="h5 mb-2">@(Model.ResultadoEsSimulacion ? "Resultado de la simulación (no se ha cobrado ni guardado nada)" : "Has obtenido")</h2>
-                <div class="d-flex gap-3 align-items-center">
-                    @if (!string.IsNullOrWhiteSpace(r.Imagen))
-                    {
-                        <img src="@Url.Content("~/" + r.Imagen.TrimStart('/'))" alt="@r.Nombre" class="img-thumbnail" style="width: 120px;" />
-                    }
-                    <div>
-                        <div class="fw-semibold">@r.Nombre</div>
-                        <div>@r.Coleccion · @TextosDominio.Rareza(r.AtributosRareza) · @TextosDominio.Condicion(r.AtributosCondicion) (float @r.AtributosFloatVal.ToString("0.0000"))</div>
-                        <div>Valor estimado: @r.PrecioEstimadoValor.ToString("0.00") @r.PrecioEstimadoDivisa</div>
+<partial name="_MensajesOperacion" />
+
+@if (Model.Resultado is ActivoDigitalViewModel r)
+{
+    <section class="card overflow-hidden mb-4 @(Model.ResultadoEsSimulacion ? "border-info-subtle" : "border-success-subtle")" aria-live="polite">
+        <div class="row g-0">
+            @if (!string.IsNullOrWhiteSpace(r.Imagen))
+            {
+                <div class="col-12 col-sm-5 col-lg-4">
+                    <div class="ratio ratio-4x3 h-100 bg-body-tertiary">
+                        <img src="@Url.Content("~/" + r.Imagen.TrimStart('/'))" alt="@r.Nombre" class="object-fit-cover" />
                     </div>
                 </div>
-            </div>
-        }
-
-        <h2 class="h5">Probabilidades</h2>
-        <div class="table-responsive mb-3">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr><th></th><th>Activo</th><th>Colección</th><th>Rareza</th><th class="text-end">Probabilidad</th></tr>
-                </thead>
-                <tbody>
-                @foreach (var p in Model.Probabilidades)
-                {
-                    <tr>
-                        <td>
-                            @if (!string.IsNullOrWhiteSpace(p.Imagen))
-                            {
-                                <img src="@Url.Content("~/" + p.Imagen.TrimStart('/'))" alt="@p.Nombre" style="width: 48px; height: 36px; object-fit: cover;" />
-                            }
-                        </td>
-                        <td>@p.Nombre</td>
-                        <td>@p.Coleccion</td>
-                        <td><span class="badge @TextosDominio.ClaseRareza(p.Rareza)">@TextosDominio.Rareza(p.Rareza)</span></td>
-                        <td class="text-end">@p.Porcentaje.ToString("0.##") %</td>
-                    </tr>
-                }
-                </tbody>
-                <tfoot>
-                    <tr><th colspan="4">Total</th><th class="text-end">@Model.SumaPorcentajes.ToString("0.##") %</th></tr>
-                </tfoot>
-            </table>
-        </div>
-        @if (Model.Probabilidades.Count > 0 && Math.Abs(Model.SumaPorcentajes - 100) > 0.01)
-        {
-            <div class="alert alert-warning">Las probabilidades de esta caja no suman 100 %: el administrador debe revisarlas.</div>
-        }
-
-        @if (!Model.Autenticado)
-        {
-            <div class="alert alert-info mb-0"><a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Inicia sesión</a> para simular o abrir la caja.</div>
-        }
-        else if (puedeOperar)
-        {
-            <p class="text-body-secondary mb-0">
-                Tu saldo: @(Model.SaldoUsuario?.ToString("N2") ?? "—") @Model.DivisaUsuario
-            </p>
-            @if (!puedePagar)
-            {
-                <p class="text-danger small mt-2 mb-0">No tienes saldo suficiente (o en la misma divisa) para abrir esta caja.</p>
             }
-        }
+            <div class="col">
+                <div class="card-body p-4">
+                    @if (Model.ResultadoEsSimulacion)
+                    {
+                        <span class="badge text-bg-info mb-2">Simulación</span>
+                        <p class="small text-body-secondary mb-1">No se ha cobrado ni guardado nada. Este es un resultado posible:</p>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-success mb-2">Has obtenido</span>
+                    }
+                    <h2 class="h4 mb-1">@r.Nombre</h2>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <span class="badge @TextosDominio.ClaseRareza(r.AtributosRareza)">@TextosDominio.Rareza(r.AtributosRareza)</span>
+                        <span class="small text-body-secondary">@r.Coleccion · @TextosDominio.Condicion(r.AtributosCondicion) · float <span class="cifra">@r.AtributosFloatVal.ToString("0.0000")</span></span>
+                    </div>
+                    <p class="small text-body-secondary mb-0">Valor estimado</p>
+                    <p class="cifra fs-4 fw-bold text-body-emphasis mb-0">@TextosDominio.Precio(r.PrecioEstimadoValor, r.PrecioEstimadoDivisa)</p>
+                    @if (!Model.ResultadoEsSimulacion)
+                    {
+                        <a asp-controller="ActivoDigital" asp-action="FiltrarActivosEnVenta" asp-route-p_usuarioId="0" asp-route-p_enVenta="false" class="btn btn-outline-secondary mt-3">Ver mi inventario</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+<div class="row g-3">
+    <div class="col-12 col-lg-7 order-2 order-lg-1">
+        <div class="card h-100">
+            <div class="card-body p-4 pb-2">
+                <h2 class="h5 mb-2">Probabilidades</h2>
+                @if (Model.Probabilidades.Count == 0)
+                {
+                    <p class="text-body-secondary mb-3">Esta caja todavía no tiene recompensas.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var p in Model.Probabilidades)
+                        {
+                            <li class="list-group-item bg-transparent px-0 d-flex align-items-center gap-3">
+                                @if (!string.IsNullOrWhiteSpace(p.Imagen))
+                                {
+                                    <img src="@Url.Content("~/" + p.Imagen.TrimStart('/'))" alt="" width="64" height="48" class="rounded object-fit-cover flex-shrink-0" loading="lazy" />
+                                }
+                                <div class="flex-grow-1">
+                                    <div class="fw-semibold">@p.Nombre</div>
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <span class="badge @TextosDominio.ClaseRareza(p.Rareza)">@TextosDominio.Rareza(p.Rareza)</span>
+                                        <span class="small text-body-secondary">@p.Coleccion</span>
+                                    </div>
+                                </div>
+                                <span class="cifra fw-semibold text-nowrap">@p.Porcentaje.ToString("0.##") %</span>
+                            </li>
+                        }
+                        <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                            <span class="text-body-secondary">Total</span>
+                            <span class="cifra fw-semibold">@Model.SumaPorcentajes.ToString("0.##") %</span>
+                        </li>
+                    </ul>
+                }
+                @if (Model.Probabilidades.Count > 0 && Math.Abs(Model.SumaPorcentajes - 100) > 0.01)
+                {
+                    <div class="alert alert-warning mt-2">Las probabilidades de esta caja no suman 100 %: el administrador debe revisarlas.</div>
+                }
+            </div>
+        </div>
     </div>
-    <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-        @if (puedeOperar)
-        {
-            <form asp-action="AbrirCajaSorpresa" method="post" class="m-0">
-                <input type="hidden" name="p_oid" value="@caja.Id" />
-                <input type="hidden" name="p_usuario_oid" value="0" />
-                <button type="submit" class="btn btn-primary w-100" disabled="@(!puedePagar)">
-                    Abrir por @caja.PrecioAperturaValor.ToString("0.00") @caja.PrecioAperturaDivisa
-                </button>
-            </form>
-            <form asp-action="SimularApertura" method="post" class="m-0">
-                <input type="hidden" name="p_oid" value="@caja.Id" />
-                <button type="submit" class="btn btn-outline-primary w-100">Simular apertura (gratis)</button>
-            </form>
-        }
-        <a asp-action="Buscar" class="btn btn-outline-secondary">Volver a las cajas</a>
+
+    <div class="col-12 col-lg-5 order-1 order-lg-2">
+        <div class="card h-100 bg-primary-subtle border-primary-subtle">
+            <div class="card-body p-4 d-flex flex-column">
+                <p class="small text-body-secondary mb-1">Precio de apertura</p>
+                <p class="cifra fs-2 fw-bold text-body-emphasis mb-1">@precio</p>
+                @if (Model.Autenticado && Model.SaldoUsuario is double miSaldo)
+                {
+                    <p class="small text-body-secondary mb-0">Tu saldo: <span class="cifra">@TextosDominio.Precio(miSaldo, Model.DivisaUsuario)</span></p>
+                }
+                @if (puedeOperar && esGratuita)
+                {
+                    <p class="small text-body-secondary mt-2 mb-0">Es una caja gratuita: se abre una vez al día desde la bonificación diaria y suma 25 XP.</p>
+                }
+                else if (puedeOperar)
+                {
+                    @if (!puedePagar)
+                    {
+                        <p class="small text-danger mt-2 mb-0">No tienes saldo suficiente (o en la misma divisa) para abrir esta caja.</p>
+                    }
+                    else
+                    {
+                        <p class="small text-body-secondary mt-2 mb-0">La skin que salga irá a tu inventario y sumarás 20 XP.</p>
+                    }
+                }
+                else if (!Model.Autenticado)
+                {
+                    <div class="alert alert-info mt-3 mb-0"><a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Inicia sesión</a> para simular o abrir la caja.</div>
+                }
+
+                <div class="d-grid gap-2 mt-4 mt-lg-auto pt-lg-4">
+                    @if (puedeOperar && esGratuita)
+                    {
+                        <a asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria" class="btn btn-primary">Abrir con la bonificación diaria</a>
+                        <form asp-action="SimularApertura" method="post" class="m-0 d-grid">
+                            <input type="hidden" name="p_oid" value="@caja.Id" />
+                            <button type="submit" class="btn btn-outline-secondary">Simular apertura (gratis)</button>
+                        </form>
+                    }
+                    else if (puedeOperar)
+                    {
+                        <form asp-action="AbrirCajaSorpresa" method="post" class="m-0 d-grid" data-apertura>
+                            <input type="hidden" name="p_oid" value="@caja.Id" />
+                            <input type="hidden" name="p_usuario_oid" value="0" />
+                            <button type="submit" class="btn btn-primary" disabled="@(!puedePagar)">Abrir por <span class="cifra">@precio</span></button>
+                        </form>
+                        <form asp-action="SimularApertura" method="post" class="m-0 d-grid">
+                            <input type="hidden" name="p_oid" value="@caja.Id" />
+                            <button type="submit" class="btn btn-outline-secondary">Simular apertura (gratis)</button>
+                        </form>
+                    }
+                    @if (puedeOperar && !esGratuita && !puedePagar && User.IsInRole(Roles.Usuario))
+                    {
+                        <a asp-controller="Monedero" asp-action="DepositarFondos" class="btn btn-outline-secondary">Depositar fondos</a>
+                    }
+                    <a asp-action="Buscar" class="btn btn-outline-secondary">Volver a las cajas</a>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        // Apertura en curso: se bloquea el botón para no enviar dos veces y se muestra que la caja se está abriendo.
+        document.querySelectorAll('form[data-apertura]').forEach(function (form) {
+            form.addEventListener('submit', function () {
+                var boton = form.querySelector('button[type=submit]');
+                if (!boton) return;
+                boton.disabled = true;
+                boton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span><span role="status">Abriendo caja…</span>';
+            });
+        });
+    </script>
+}

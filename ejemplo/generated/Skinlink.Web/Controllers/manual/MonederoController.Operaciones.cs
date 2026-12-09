@@ -9,6 +9,7 @@ public partial class MonederoController
     public async Task<IActionResult> DepositarFondos(int? p_oid)
     {
         var model = await CompraventaWebHelper.CargarMonederosAsync(_formUnitOfWorkFactory, User, p_oid);
+        await CargarUltimosMovimientosAsync(model);
         return View(model);
     }
 
@@ -24,6 +25,7 @@ public partial class MonederoController
     public async Task<IActionResult> RetirarSaldoWallet(int? p_oid)
     {
         var model = await CompraventaWebHelper.CargarMonederosAsync(_formUnitOfWorkFactory, User, p_oid);
+        await CargarLimitesRetiradaAsync(model);
         return View(model);
     }
 }

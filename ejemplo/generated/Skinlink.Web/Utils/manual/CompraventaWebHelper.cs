@@ -49,6 +49,12 @@ public static class CompraventaWebHelper
         vm.Divisa = items.FirstOrDefault(m => m.Id == vm.MonederoId)?.SaldoDisponible?.Divisa
                     ?? items.FirstOrDefault()?.SaldoDisponible?.Divisa
                     ?? "EUR";
+
+        var actual = items.FirstOrDefault(m => m.Id == vm.MonederoId);
+        vm.SaldoDisponible = actual?.SaldoDisponible?.Valor;
+        vm.SaldoPendiente = actual?.SaldoPendiente?.Valor;
+        vm.Propietario = actual?.Usuario?.NombreUsuario;
+        vm.IdentidadVerificada = actual?.Usuario?.Verificado ?? true;
         return vm;
     }
 

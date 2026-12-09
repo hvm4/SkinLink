@@ -1,74 +1,150 @@
 @model Skinlink.Web.ViewModels.OperacionMonederoViewModel
 @{
-    ViewData["Title"] = "Depositar fondos";
+    ViewData["Title"] = "Monedero";
+    var esAdmin = User.EsAdministrador();
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Depositar fondos</h1>
-        <p class="text-body-secondary mb-0">Añade saldo a un monedero. Cada depósito necesita una referencia de pago única y la confirmación del pago.</p>
-    </div>
-    <form asp-action="DepositarFondos" method="post">
-        @Html.AntiForgeryToken()
-        <div class="card-body p-4">
-            <partial name="_MensajesOperacion" />
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">@(esAdmin ? "Administración" : "Mi cuenta")</p>
+    <h1 class="h2 mb-1">Monedero</h1>
+    <p class="text-body-secondary mb-0">Consulta el saldo y añade fondos. Cada depósito necesita una referencia de pago única y la confirmación del pago.</p>
+</div>
 
-            @if (!Model.Monederos.Any())
-            {
-                <div class="alert alert-warning mb-0">No hay ningún monedero disponible para operar.</div>
-            }
-            else
-            {
-                <div class="mb-3">
-                    <label for="p_oid" class="form-label">Monedero</label>
-                    <select id="p_oid" name="p_oid" asp-items="Model.Monederos" class="form-select" required>
-                        @if (!Model.MonederoFijo)
+<partial name="_MensajesOperacion" />
+
+@if (!Model.Monederos.Any())
+{
+    <div class="alert alert-warning">No hay ningún monedero disponible para operar.</div>
+    <a asp-controller="Usuario" asp-action="Perfil" class="btn btn-outline-secondary">Volver a mi perfil</a>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-5">
+            <div class="card h-100 bg-primary-subtle border-primary-subtle">
+                <div class="card-body p-4 d-flex flex-column">
+                    @if (Model.SaldoDisponible is double saldo)
+                    {
+                        <p class="small text-body-secondary mb-1">Saldo disponible@(esAdmin && Model.Propietario is not null ? " · " + Model.Propietario : "")</p>
+                        <p class="cifra fs-1 fw-bold text-body-emphasis mb-1">@TextosDominio.Precio(saldo, Model.Divisa)</p>
+                        @if (Model.SaldoPendiente is double pendiente && pendiente > 0)
                         {
-                            <option value="">Selecciona...</option>
+                            <p class="small text-body-secondary mb-0">Pendiente: <span class="cifra">@TextosDominio.Precio(pendiente, Model.Divisa)</span></p>
                         }
-                    </select>
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-sm-6">
-                        <label for="p_monto_Valor" class="form-label">Importe</label>
-                        <input id="p_monto_Valor" name="p_monto.Valor" type="text" inputmode="decimal" data-haria-number="true" data-haria-decimal="@System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator" class="form-control" required />
+                    }
+                    else
+                    {
+                        <p class="small text-body-secondary mb-1">Saldo disponible</p>
+                        <p class="text-body-secondary mb-0">Elige un monedero para ver su saldo.</p>
+                    }
+                    <div class="d-grid d-sm-flex d-lg-grid gap-2 mt-4 mt-lg-auto pt-lg-4">
+                        <a asp-action="RetirarSaldoWallet" asp-route-p_oid="@Model.MonederoId" class="btn btn-outline-secondary">Retirar saldo</a>
+                        <a asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas" class="btn btn-outline-secondary">@(esAdmin ? "Ver transacciones" : "Mis movimientos")</a>
                     </div>
-                    <div class="col-sm-6">
-                        <label for="p_monto_Divisa" class="form-label">Divisa</label>
-                        <input id="p_monto_Divisa" name="p_monto.Divisa" class="form-control" value="@Model.Divisa" required />
-                    </div>
                 </div>
-                <div class="mb-3">
-                    <label for="p_referenciaPago" class="form-label">Referencia de pago</label>
-                    <input id="p_referenciaPago" name="p_referenciaPago" class="form-control" maxlength="100" required />
-                    <div class="form-text">No se puede repetir una referencia ya utilizada.</div>
-                </div>
-                <div class="form-check mb-3">
-                    @* El checkbox va ANTES que el hidden: con "true,false" el binder de bool toma el primer valor. *@
-                    <input id="p_pagoConfirmado" name="p_pagoConfirmado" type="checkbox" value="true" class="form-check-input" />
-                    <input type="hidden" name="p_pagoConfirmado" value="false" />
-                    <label for="p_pagoConfirmado" class="form-check-label">El pago está confirmado</label>
-                </div>
-            }
+            </div>
         </div>
-        @if (Model.Monederos.Any())
+
+        <div class="col-12 col-lg-7">
+            <form asp-action="DepositarFondos" method="post" class="card h-100">
+                @Html.AntiForgeryToken()
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Depositar fondos</h2>
+                    <div class="row g-3">
+                        @if (Model.MonederoFijo)
+                        {
+                            <input type="hidden" name="p_oid" value="@Model.MonederoId" />
+                        }
+                        else
+                        {
+                            <div class="col-12">
+                                <label for="p_oid" class="form-label">Monedero</label>
+                                <select id="p_oid" name="p_oid" asp-items="Model.Monederos" class="form-select" required data-recargar-monedero>
+                                    <option value="">Selecciona...</option>
+                                </select>
+                            </div>
+                        }
+                        <div class="col-8">
+                            <label for="p_monto_Valor" class="form-label">Importe</label>
+                            <input id="p_monto_Valor" name="p_monto.Valor" type="text" inputmode="decimal" data-haria-number="true" data-haria-decimal="@System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator" class="form-control cifra" placeholder="0,00" required />
+                        </div>
+                        <div class="col-4">
+                            <label for="p_monto_Divisa" class="form-label">Divisa</label>
+                            <input id="p_monto_Divisa" name="p_monto.Divisa" class="form-control" value="@Model.Divisa" required />
+                        </div>
+                        <div class="col-12">
+                            <label for="p_referenciaPago" class="form-label">Referencia de pago</label>
+                            <input id="p_referenciaPago" name="p_referenciaPago" class="form-control" maxlength="100" required />
+                            <div class="form-text">No se puede repetir una referencia ya utilizada.</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                @* El checkbox va ANTES que el hidden: con "true,false" el binder de bool toma el primer valor. *@
+                                <input id="p_pagoConfirmado" name="p_pagoConfirmado" type="checkbox" value="true" class="form-check-input" />
+                                <input type="hidden" name="p_pagoConfirmado" value="false" />
+                                <label for="p_pagoConfirmado" class="form-check-label">El pago está confirmado</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 px-4 pb-4 pt-0 d-grid d-sm-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Depositar</button>
+                    @if (esAdmin)
+                    {
+                        <a asp-controller="Monedero" asp-action="Index" class="btn btn-outline-secondary">Volver a monederos</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Usuario" asp-action="Perfil" class="btn btn-outline-secondary">Volver a mi perfil</a>
+                    }
+                </div>
+            </form>
+        </div>
+
+        @if (Model.MonederoId is not null)
         {
-            <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-                <button type="submit" class="btn btn-primary">Depositar</button>
-                @if (User.EsAdministrador())
-                {
-                    <a asp-controller="Monedero" asp-action="Index" class="btn btn-outline-secondary">Volver a monederos</a>
-                }
-                else
-                {
-                    <a asp-controller="Usuario" asp-action="Perfil" class="btn btn-outline-secondary">Volver a mi perfil</a>
-                }
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body p-4 pb-2">
+                        <div class="d-flex align-items-center justify-content-between gap-3 mb-2">
+                            <h2 class="h5 mb-0">Últimos movimientos</h2>
+                            <a asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas" class="small">Ver todos</a>
+                        </div>
+                        @if (!Model.UltimosMovimientos.Any())
+                        {
+                            <p class="text-body-secondary mb-3">Todavía no hay movimientos en este monedero.</p>
+                        }
+                        else
+                        {
+                            <ul class="list-group list-group-flush">
+                                @foreach (var t in Model.UltimosMovimientos)
+                                {
+                                    <li class="list-group-item bg-transparent px-0 d-flex justify-content-between align-items-start gap-3">
+                                        <div>
+                                            <div class="fw-semibold">@TextosMonedero.Tipo(t.Tipo)</div>
+                                            <div class="small text-body-secondary text-break">@t.Concepto · @t.Fecha.ToString("d")</div>
+                                        </div>
+                                        <span class="cifra fw-semibold text-nowrap @TextosMonedero.ClaseImporte(t.Tipo)">@TextosMonedero.ImporteConSigno(t.Tipo, t.MontoValor, t.MontoDivisa)</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
             </div>
         }
-    </form>
-</div>
+    </div>
+}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/haria-numbers.js" asp-append-version="true"></script>
+    <script>
+        // Administrador: al cambiar de monedero se recarga la página para ver su saldo y sus movimientos.
+        document.querySelectorAll('select[data-recargar-monedero]').forEach(function (select) {
+            select.addEventListener('change', function () {
+                if (select.value) window.location.search = '?p_oid=' + encodeURIComponent(select.value);
+            });
+        });
+    </script>
 }

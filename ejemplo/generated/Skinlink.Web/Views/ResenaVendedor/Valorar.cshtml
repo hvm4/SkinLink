@@ -4,54 +4,87 @@
     var vendedores = ViewData["Vendedores"] as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Valorar a un vendedor</h1>
-        <p class="text-body-secondary mb-0">Puedes valorar a los vendedores a los que has comprado: una reseña por cada compra, de 1 a 5 estrellas.</p>
-    </div>
-    <form asp-action="Create" method="post">
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Valoración de compra</p>
+    <h1 class="h2 mb-1">Valorar a un vendedor</h1>
+    <p class="text-body-secondary mb-0">Puedes valorar a los vendedores a los que has comprado: una reseña por cada compra, de 1 a 5 estrellas.</p>
+</div>
+
+<partial name="_MensajesOperacion" />
+
+@if (vendedores.Count == 0)
+{
+    <div class="card">
         <div class="card-body p-4">
-            <partial name="_MensajesOperacion" />
-            @if (vendedores.Count == 0)
-            {
-                <div class="alert alert-info mb-0">Todavía no has completado ninguna compra, así que no puedes valorar a ningún vendedor.</div>
-            }
-            else
-            {
-                <div style="max-width: 36rem">
-                    <div class="mb-3">
-                        <label for="VendedorId" class="form-label">Vendedor</label>
-                        <select id="VendedorId" name="VendedorId" class="form-select" required>
-                            <option value="">Selecciona un vendedor…</option>
-                            @foreach (var vendedor in vendedores)
-                            {
-                                <option value="@vendedor.Value" selected="@vendedor.Selected">@vendedor.Text</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label for="Puntuacion" class="form-label">Puntuación</label>
-                        <select id="Puntuacion" name="Puntuacion" class="form-select" style="max-width: 14rem">
-                            @for (var estrellas = 5; estrellas >= 1; estrellas--)
-                            {
-                                <option value="@estrellas" selected="@(Model.Puntuacion == estrellas)">@(new string('★', estrellas))@(new string('☆', 5 - estrellas)) (@estrellas)</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label for="Comentario" class="form-label">Comentario</label>
-                        <textarea id="Comentario" name="Comentario" class="form-control" rows="3" maxlength="500" required>@Model.Comentario</textarea>
-                        <span asp-validation-for="Comentario" class="text-danger"></span>
+            <div class="alert alert-info">Todavía no has completado ninguna compra, así que no puedes valorar a ningún vendedor.</div>
+            <div class="d-grid d-sm-flex gap-2">
+                <a asp-controller="ActivoDigital" asp-action="Buscar" class="btn btn-outline-secondary">Explorar activos</a>
+                <a asp-action="FiltrarResenasVisiblesPorVendedor" class="btn btn-outline-secondary">Ver la reputación de los vendedores</a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <form asp-action="Create" method="post">
+        <div class="row g-3">
+            <div class="col-12 col-lg-7">
+                <div class="card h-100">
+                    <div class="card-body p-4">
+                        <h2 class="h5 mb-3">Tu valoración</h2>
+
+                        <div class="mb-3">
+                            <label for="VendedorId" class="form-label">Vendedor</label>
+                            <select id="VendedorId" name="VendedorId" class="form-select" required>
+                                <option value="">Selecciona un vendedor…</option>
+                                @foreach (var vendedor in vendedores)
+                                {
+                                    <option value="@vendedor.Value" selected="@vendedor.Selected">@vendedor.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <fieldset class="mb-3">
+                            <legend class="form-label fs-6">Puntuación</legend>
+                            <div class="row row-cols-5 g-2" role="radiogroup" aria-label="Puntuación de 1 a 5 estrellas">
+                                @for (var estrellas = 1; estrellas <= 5; estrellas++)
+                                {
+                                    var idEstrellas = "puntuacion-" + estrellas;
+                                    <div class="col">
+                                        <input type="radio" class="btn-check" name="Puntuacion" id="@idEstrellas" value="@estrellas" checked="@(Model.Puntuacion == estrellas)" required />
+                                        <label class="btn btn-outline-secondary w-100 px-0" for="@idEstrellas" aria-label="@estrellas @(estrellas == 1 ? "estrella" : "estrellas")">
+                                            <span class="cifra">@estrellas</span> ★
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                        </fieldset>
+
+                        <div class="mb-0">
+                            <label for="Comentario" class="form-label">Comentario</label>
+                            <textarea id="Comentario" name="Comentario" class="form-control" rows="4" maxlength="500" required>@Model.Comentario</textarea>
+                            <span asp-validation-for="Comentario" class="text-danger"></span>
+                        </div>
                     </div>
                 </div>
-            }
-        </div>
-        <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-            @if (vendedores.Count > 0)
-            {
-                <button type="submit" class="btn btn-primary">Publicar reseña</button>
-            }
-            <a asp-action="FiltrarResenasVisiblesPorVendedor" class="btn btn-outline-secondary">Ver la reputación de los vendedores</a>
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <div class="card h-100 bg-primary-subtle border-primary-subtle">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <p class="small text-body-secondary mb-1">Tu reseña será pública</p>
+                        <p class="mb-4">Ayuda a otros compradores a elegir con confianza. Solo puedes valorar compras ya completadas.</p>
+                        <div class="d-grid gap-2 mt-auto">
+                            <button type="submit" class="btn btn-primary">Publicar reseña</button>
+                            <a asp-action="FiltrarResenasVisiblesPorVendedor" class="btn btn-outline-secondary">Ver la reputación de los vendedores</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </form>
-</div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

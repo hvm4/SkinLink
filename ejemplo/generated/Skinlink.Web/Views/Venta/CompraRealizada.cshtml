@@ -1,0 +1,48 @@
+@model Skinlink.Web.ViewModels.CompraRealizadaViewModel
+@{
+    ViewData["Title"] = "Compra realizada";
+    var a = Model.Activo;
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-9 col-lg-7 col-xl-6">
+        <div class="card overflow-hidden">
+            @if (!string.IsNullOrWhiteSpace(a.Imagen))
+            {
+                <div class="ratio ratio-16x9 bg-body-tertiary">
+                    <img src="@Url.Content("~/" + a.Imagen.TrimStart('/'))" alt="@a.Nombre" class="object-fit-cover" />
+                </div>
+            }
+            <div class="card-body p-4">
+                <span class="badge text-bg-success mb-3">Compra realizada</span>
+                <h1 class="h3 mb-1">@a.Nombre ya es tuyo</h1>
+                <p class="text-body-secondary">La skin está en tu inventario. Venta <span class="cifra">#@Model.VentaId</span> completada.</p>
+
+                <dl class="row mb-4">
+                    <dt class="col-5 fw-normal text-body-secondary">Colección</dt>
+                    <dd class="col-7">@a.Coleccion</dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Rareza</dt>
+                    <dd class="col-7"><span class="badge @TextosDominio.ClaseRareza(a.AtributosRareza)">@TextosDominio.Rareza(a.AtributosRareza)</span></dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Vendedor</dt>
+                    <dd class="col-7">@Model.Vendedor</dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Importe pagado</dt>
+                    <dd class="col-7 cifra fw-bold text-body-emphasis">@TextosDominio.Precio(Model.Precio, Model.Divisa)</dd>
+                    @if (Model.SaldoRestante is double saldo)
+                    {
+                        <dt class="col-5 fw-normal text-body-secondary mb-0">Saldo restante</dt>
+                        <dd class="col-7 cifra mb-0">@TextosDominio.Precio(saldo, Model.DivisaSaldo)</dd>
+                    }
+                </dl>
+
+                <div class="d-grid d-sm-flex gap-2">
+                    @if (Model.EsComprador && Model.VendedorId is int vendedorId)
+                    {
+                        <a asp-controller="ResenaVendedor" asp-action="Create" asp-route-vendedorId="@vendedorId" class="btn btn-primary">Valorar al vendedor</a>
+                    }
+                    <a asp-controller="ActivoDigital" asp-action="FiltrarActivosEnVenta" asp-route-p_usuarioId="0" asp-route-p_enVenta="false" class="btn btn-outline-secondary">Ver mi inventario</a>
+                    <a asp-controller="ActivoDigital" asp-action="Buscar" class="btn btn-outline-secondary">Seguir explorando</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

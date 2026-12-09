@@ -2,112 +2,149 @@
 @{
     ViewData["Title"] = "Operaciones de " + Model.Activo.Nombre;
     var a = Model.Activo;
+    // Una sola acción principal (naranja) por pantalla: vender si eres el propietario y está libre; si no, actualizar el precio (administrador).
+    var principalVender = Model.EsPropietario && !a.EnVenta;
+    var principalPrecio = Model.EsAdministrador && !principalVender;
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">@a.Nombre</h1>
-        <p class="text-body-secondary mb-0">@a.Coleccion · @TextosDominio.Rareza(a.AtributosRareza) · @TextosDominio.Condicion(a.AtributosCondicion) · Propietario: @(Model.Propietario ?? "—")</p>
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Detalle del artículo</p>
+    <h1 class="h2 mb-2">@a.Nombre</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="badge @TextosDominio.ClaseRareza(a.AtributosRareza)">@TextosDominio.Rareza(a.AtributosRareza)</span>
+        <span class="badge text-bg-secondary">@TextosDominio.Condicion(a.AtributosCondicion)</span>
+        @if (a.EnVenta)
+        {
+            <span class="badge text-bg-success">En venta</span>
+        }
+        <span class="small text-body-secondary">@a.Coleccion · Propietario: @(Model.Propietario ?? "—")</span>
     </div>
-    <div class="card-body p-4">
-        <partial name="_MensajesOperacion" />
+</div>
 
-        <div class="row g-4">
-            <div class="col-md-4">
-                @if (!string.IsNullOrWhiteSpace(a.Imagen))
-                {
-                    <img src="@Url.Content("~/" + a.Imagen.TrimStart('/'))" alt="@a.Nombre" class="img-fluid rounded mb-3" />
-                }
-                <dl class="row">
-                    <dt class="col-6">Precio estimado</dt><dd class="col-6">@a.PrecioEstimadoValor.ToString("0.00") @a.PrecioEstimadoDivisa</dd>
-                    <dt class="col-6">Float / patrón</dt><dd class="col-6">@a.AtributosFloatVal.ToString("0.0000") / @a.AtributosPatron</dd>
-                    <dt class="col-6">Estado</dt><dd class="col-6">@(a.EnVenta ? "Bloqueado / en venta" : "Libre")</dd>
-                    <dt class="col-6">Identificador</dt><dd class="col-6 text-break">@a.IdentificadorUnico</dd>
+<partial name="_MensajesOperacion" />
+
+<div class="row g-3">
+    <div class="col-12 col-md-5 col-lg-4">
+        <div class="card overflow-hidden h-100">
+            @if (!string.IsNullOrWhiteSpace(a.Imagen))
+            {
+                <div class="ratio ratio-4x3 bg-body-tertiary">
+                    <img src="@Url.Content("~/" + a.Imagen.TrimStart('/'))" alt="@a.Nombre" class="object-fit-cover" />
+                </div>
+            }
+            <div class="card-body p-4">
+                <p class="small text-body-secondary mb-0">Precio estimado</p>
+                <p class="cifra fs-3 fw-bold text-body-emphasis mb-3">@TextosDominio.Precio(a.PrecioEstimadoValor, a.PrecioEstimadoDivisa)</p>
+                <dl class="row mb-0">
+                    <dt class="col-5 fw-normal text-body-secondary">Float</dt>
+                    <dd class="col-7 cifra">@a.AtributosFloatVal.ToString("0.0000")</dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Patrón</dt>
+                    <dd class="col-7 cifra">@a.AtributosPatron</dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Estado</dt>
+                    <dd class="col-7">@(a.EnVenta ? "Bloqueado / en venta" : "Libre")</dd>
+                    <dt class="col-12 fw-normal text-body-secondary">Identificador</dt>
+                    <dd class="col-12 text-break cifra mb-0">@a.IdentificadorUnico</dd>
                 </dl>
             </div>
+        </div>
+    </div>
 
-            <div class="col-md-8">
-                @* Bloquear / desbloquear *@
-                <div class="card card-body mb-3">
-                    <h2 class="h6">Bloqueo para la venta</h2>
-                    @if (a.EnVenta)
-                    {
-                        <form asp-action="Desbloquear" method="post">
-                            <input type="hidden" name="p_oid" value="@a.Id" />
-                            <button type="submit" class="btn btn-outline-secondary">Desbloquear</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <div class="d-flex flex-wrap gap-2">
-                            @if (Model.EsPropietario)
-                            {
-                                <a asp-controller="Venta" asp-action="PonerALaVenta" asp-route-activoId="@a.Id" class="btn btn-success">Poner a la venta</a>
-                            }
-                            <form asp-action="BloquearParaVenta" method="post" class="m-0">
-                                <input type="hidden" name="p_oid" value="@a.Id" />
-                                <button type="submit" class="btn btn-outline-secondary">Bloquear para la venta</button>
-                            </form>
-                        </div>
-                    }
-                </div>
-
-                @* Verificar autenticidad *@
-                <div class="card card-body mb-3">
-                    <h2 class="h6">Autenticidad</h2>
-                    @if (Model.Autentico is bool autentico)
-                    {
-                        <div class="alert @(autentico ? "alert-success" : "alert-warning") py-2">
-                            @(autentico ? "El identificador único es válido: el activo es auténtico." : "El identificador único no es válido: el activo no se puede considerar auténtico.")
-                        </div>
-                    }
-                    <form asp-action="VerificarAutenticidad" method="post">
-                        <input type="hidden" name="p_oid" value="@a.Id" />
-                        <button type="submit" class="btn btn-outline-primary">Verificar autenticidad</button>
-                    </form>
-                </div>
-
-                @if (Model.EsAdministrador)
+    <div class="col-12 col-md-7 col-lg-8 d-grid gap-3 align-content-start">
+        @* Bloquear / desbloquear / vender *@
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-1">Bloqueo para la venta</h2>
+                <p class="text-body-secondary small">Un activo bloqueado no puede usarse en intercambios mientras esté en venta.</p>
+                @if (a.EnVenta)
                 {
-                    @* Actualizar precio estimado *@
-                    <div class="card card-body mb-3">
-                        <h2 class="h6">Actualizar precio estimado</h2>
-                        <form asp-action="ActualizarPrecio" method="post" class="row g-2 align-items-end">
-                            <input type="hidden" name="p_oid" value="@a.Id" />
-                            <div class="col-sm-5">
-                                <label for="precioValor" class="form-label">Nuevo precio</label>
-                                <input id="precioValor" name="p_nuevoPrecio.Valor" type="text" inputmode="decimal"
-                                       value="@Model.NuevoPrecioValor.ToString(System.Globalization.CultureInfo.CurrentCulture)"
-                                       data-haria-number="true" data-haria-decimal="@System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator"
-                                       class="form-control" required />
-                            </div>
-                            <div class="col-sm-3">
-                                <label for="precioDivisa" class="form-label">Divisa</label>
-                                <input id="precioDivisa" name="p_nuevoPrecio.Divisa" value="@Model.NuevoPrecioDivisa" class="form-control" maxlength="3" required />
-                            </div>
-                            <div class="col-sm-4">
-                                <button type="submit" class="btn btn-primary">Actualizar precio</button>
-                            </div>
-                        </form>
-                    </div>
-
-                    @* Reporte de actividad *@
-                    <div class="card card-body mb-3">
-                        <h2 class="h6">Reporte de actividad</h2>
-                        <form asp-action="GenerarReporteActividad" method="post" class="mb-2">
-                            <input type="hidden" name="p_oid" value="@a.Id" />
-                            <button type="submit" class="btn btn-outline-primary">Generar reporte</button>
-                        </form>
-                        @if (!string.IsNullOrWhiteSpace(Model.Reporte))
+                    <form asp-action="Desbloquear" method="post">
+                        <input type="hidden" name="p_oid" value="@a.Id" />
+                        <button type="submit" class="btn btn-outline-secondary">Desbloquear</button>
+                    </form>
+                }
+                else
+                {
+                    <div class="d-grid d-sm-flex gap-2">
+                        @if (Model.EsPropietario)
                         {
-                            <pre class="bg-body-tertiary p-3 rounded mb-0" style="white-space: pre-wrap;">@Model.Reporte</pre>
+                            <a asp-controller="Venta" asp-action="PonerALaVenta" asp-route-activoId="@a.Id" class="btn btn-primary">Poner a la venta</a>
                         }
+                        <form asp-action="BloquearParaVenta" method="post" class="m-0 d-grid">
+                            <input type="hidden" name="p_oid" value="@a.Id" />
+                            <button type="submit" class="btn btn-outline-secondary">Bloquear para la venta</button>
+                        </form>
                     </div>
                 }
             </div>
         </div>
-    </div>
-    <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-        <a asp-action="Buscar" class="btn btn-outline-secondary">Volver a la búsqueda</a>
+
+        @* Verificar autenticidad *@
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-1">Autenticidad</h2>
+                <p class="text-body-secondary small">Comprueba que el identificador único del activo es válido.</p>
+                @if (Model.Autentico is bool autentico)
+                {
+                    <div class="alert @(autentico ? "alert-success" : "alert-warning")">
+                        @(autentico ? "El identificador único es válido: el activo es auténtico." : "El identificador único no es válido: el activo no se puede considerar auténtico.")
+                    </div>
+                }
+                <form asp-action="VerificarAutenticidad" method="post">
+                    <input type="hidden" name="p_oid" value="@a.Id" />
+                    <button type="submit" class="btn btn-outline-secondary">Verificar autenticidad</button>
+                </form>
+            </div>
+        </div>
+
+        @if (Model.EsAdministrador)
+        {
+            @* Actualizar precio estimado *@
+            <div class="card">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Actualizar precio estimado</h2>
+                    <form asp-action="ActualizarPrecio" method="post" class="row g-3 align-items-end">
+                        <input type="hidden" name="p_oid" value="@a.Id" />
+                        <div class="col-12 col-sm-5">
+                            <label for="precioValor" class="form-label">Nuevo precio</label>
+                            <input id="precioValor" name="p_nuevoPrecio.Valor" type="text" inputmode="decimal"
+                                   value="@Model.NuevoPrecioValor.ToString(System.Globalization.CultureInfo.CurrentCulture)"
+                                   data-haria-number="true" data-haria-decimal="@System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator"
+                                   class="form-control cifra" required />
+                        </div>
+                        <div class="col-12 col-sm-3">
+                            <label for="precioDivisa" class="form-label">Divisa</label>
+                            <input id="precioDivisa" name="p_nuevoPrecio.Divisa" value="@Model.NuevoPrecioDivisa" class="form-control" maxlength="3" required />
+                        </div>
+                        <div class="col-12 col-sm-4 d-grid">
+                            <button type="submit" class="btn @(principalPrecio ? "btn-primary" : "btn-outline-secondary")">Actualizar precio</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            @* Reporte de actividad *@
+            <div class="card">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Reporte de actividad</h2>
+                    <form asp-action="GenerarReporteActividad" method="post" class="mb-3">
+                        <input type="hidden" name="p_oid" value="@a.Id" />
+                        <button type="submit" class="btn btn-outline-secondary">Generar reporte</button>
+                    </form>
+                    @if (!string.IsNullOrWhiteSpace(Model.Reporte))
+                    {
+                        <pre class="bg-body-tertiary border rounded p-3 mb-0 overflow-auto text-body">@Model.Reporte</pre>
+                    }
+                </div>
+            </div>
+        }
     </div>
 </div>
+
+<div class="mt-4">
+    <a asp-action="Buscar" class="btn btn-outline-secondary">Volver a la búsqueda</a>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/haria-numbers.js" asp-append-version="true"></script>
+}

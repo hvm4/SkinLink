@@ -1,62 +1,76 @@
 @model Skinlink.Web.ViewModels.OperacionVentaViewModel
 @{
     ViewData["Title"] = "Editar precio";
+    var hayVentas = Model.Ventas.Any();
+    var volverGestion = User.EsAdministrador();
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Editar precio</h1>
-        <p class="text-body-secondary mb-0">Cambia el precio de una venta disponible. No se puede editar una venta completada o cancelada.</p>
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Vender</p>
+    <h1 class="h2 mb-1">Editar precio</h1>
+    <p class="text-body-secondary mb-0">Cambia el precio de una venta disponible. No se puede editar una venta completada o cancelada.</p>
+</div>
+
+<partial name="_MensajesOperacion" />
+
+@if (!hayVentas)
+{
+    <div class="card">
+        <div class="card-body p-4">
+            <div class="alert alert-info">No hay ventas disponibles cuyo precio puedas editar.</div>
+            <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+        </div>
     </div>
+}
+else
+{
     <form asp-action="EditarPrecio" method="post">
         @Html.AntiForgeryToken()
-        <div class="card-body p-4">
-            <partial name="_MensajesOperacion" />
-
-            @if (!Model.Ventas.Any())
-            {
-                <div class="alert alert-info mb-0">No hay ventas disponibles cuyo precio puedas editar.</div>
-            }
-            else
-            {
-                <div class="mb-3">
-                    <label for="p_oid" class="form-label">Venta</label>
-                    <select id="p_oid" name="p_oid" class="form-select" required>
-                        <option value="">Selecciona...</option>
-                        @foreach (var v in Model.Ventas)
-                        {
-                            <option value="@v.VentaId" data-activo="@v.ActivoId" data-precio="@v.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-divisa="@v.Divisa" selected="@(Model.VentaId == v.VentaId)">@v.Texto</option>
-                        }
-                    </select>
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-sm-6">
-                        <label for="p_nuevoPrecio_Valor" class="form-label">Nuevo precio</label>
-                        <input id="p_nuevoPrecio_Valor" name="p_nuevoPrecio.Valor" type="text" inputmode="decimal" data-haria-number="true" data-haria-decimal="@System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator" class="form-control" required />
-                    </div>
-                    <div class="col-sm-6">
-                        <label for="p_nuevoPrecio_Divisa" class="form-label">Divisa</label>
-                        <input id="p_nuevoPrecio_Divisa" name="p_nuevoPrecio.Divisa" class="form-control" value="EUR" required />
+        <div class="row g-3">
+            <div class="col-12 col-lg-7">
+                <div class="card h-100">
+                    <div class="card-body p-4">
+                        <h2 class="h5 mb-3">Nuevo precio</h2>
+                        <div class="mb-3">
+                            <label for="p_oid" class="form-label">Venta</label>
+                            <select id="p_oid" name="p_oid" class="form-select" required>
+                                <option value="">Selecciona...</option>
+                                @foreach (var v in Model.Ventas)
+                                {
+                                    <option value="@v.VentaId" data-activo="@v.ActivoId" data-precio="@v.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-divisa="@v.Divisa" selected="@(Model.VentaId == v.VentaId)">@v.Texto</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6">
+                                <label for="p_nuevoPrecio_Valor" class="form-label">Nuevo precio</label>
+                                <input id="p_nuevoPrecio_Valor" name="p_nuevoPrecio.Valor" type="text" inputmode="decimal" data-haria-number="true" data-haria-decimal="@System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator" class="form-control cifra" required />
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="p_nuevoPrecio_Divisa" class="form-label">Divisa</label>
+                                <input id="p_nuevoPrecio_Divisa" name="p_nuevoPrecio.Divisa" class="form-control" value="EUR" required />
+                            </div>
+                        </div>
                     </div>
                 </div>
-            }
-        </div>
-        @if (Model.Ventas.Any())
-        {
-            <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-                <button type="submit" class="btn btn-primary">Guardar precio</button>
-                @if (User.EsAdministrador())
-                {
-                    <a asp-action="Index" class="btn btn-outline-secondary">Volver a ventas</a>
-                }
-                else
-                {
-                    <a asp-action="PonerALaVenta" class="btn btn-outline-secondary">Volver a mis ventas</a>
-                }
             </div>
-        }
+
+            <div class="col-12 col-lg-5">
+                <div class="card h-100 bg-primary-subtle border-primary-subtle">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <p class="small text-body-secondary mb-1">Precio actual</p>
+                        <p id="precio-actual" class="cifra fs-2 fw-bold text-body-emphasis mb-1" aria-live="polite">—</p>
+                        <p class="small text-body-secondary mb-4">Selecciona una venta para ver su precio.</p>
+                        <div class="d-grid gap-2 mt-auto">
+                            <button type="submit" class="btn btn-primary">Guardar precio</button>
+                            <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </form>
-</div>
+}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
@@ -66,13 +80,15 @@
             var select = document.getElementById('p_oid');
             var divisa = document.getElementById('p_nuevoPrecio_Divisa');
             var precio = document.getElementById('p_nuevoPrecio_Valor');
+            var actual = document.getElementById('precio-actual');
             if (!select || !divisa) return;
             // Propone el precio actual de la venta elegida (con el separador decimal de la cultura).
             function rellenar() {
                 var option = select.options[select.selectedIndex];
-                if (!option) return;
+                if (!option || !option.value) { if (actual) actual.textContent = '—'; return; }
                 if (option.dataset.divisa) divisa.value = option.dataset.divisa;
                 if (precio && option.dataset.precio) precio.value = option.dataset.precio.replace('.', precio.dataset.hariaDecimal || ',');
+                if (actual) actual.textContent = parseFloat(option.dataset.precio).toFixed(2) + ' ' + (option.dataset.divisa || '');
             }
             select.addEventListener('change', rellenar);
             if (select.value) rellenar();

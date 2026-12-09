@@ -141,7 +141,8 @@ public partial class VentaController
             await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
             var useCase = new ejemplo.Application.UseCases.Venta.VentaUseCase(unitOfWork);
             await useCase.ProcesarCompraSkinAsync(p_oid, p_comprador_oid);
-            TempData["Exito"] = $"Compra de la venta #{p_oid} completada. Revisa tu monedero y tus transacciones.";
+            // Compra completada: pantalla de confirmación "Compra realizada".
+            return RedirectToAction(nameof(CompraRealizada), new { id = p_oid });
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

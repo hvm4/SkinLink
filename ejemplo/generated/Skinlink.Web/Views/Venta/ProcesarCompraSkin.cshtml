@@ -1,59 +1,115 @@
 @model Skinlink.Web.ViewModels.OperacionVentaViewModel
 @{
     ViewData["Title"] = "Comprar skin";
+    var hayVentas = Model.Ventas.Any();
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Comprar skin</h1>
-        <p class="text-body-secondary mb-0">Compra una skin publicada. El importe se descuenta de tu monedero y se abona al vendedor.</p>
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Marketplace</p>
+    <h1 class="h2 mb-1">Comprar skin</h1>
+    <p class="text-body-secondary mb-0">Compra una skin publicada. El importe se descuenta de tu monedero y se abona al vendedor.</p>
+</div>
+
+<partial name="_MensajesOperacion" />
+
+@if (!hayVentas)
+{
+    <div class="card">
+        <div class="card-body p-4">
+            <div class="alert alert-info">No hay skins disponibles para comprar ahora mismo.</div>
+            <div class="d-grid d-sm-flex gap-2">
+                <a asp-controller="ActivoDigital" asp-action="Buscar" class="btn btn-outline-secondary">Buscar activos</a>
+                <a asp-action="FiltrarVentasPorEstado" class="btn btn-outline-secondary">Ver ventas</a>
+            </div>
+        </div>
     </div>
+}
+else
+{
     <form asp-action="ProcesarCompraSkin" method="post">
         @Html.AntiForgeryToken()
-        <div class="card-body p-4">
-            <partial name="_MensajesOperacion" />
-
-            @if (!Model.Ventas.Any())
-            {
-                <div class="alert alert-info mb-0">No hay skins disponibles para comprar ahora mismo.</div>
-            }
-            else
-            {
-                <div class="mb-3">
-                    <label for="p_oid" class="form-label">Venta</label>
-                    <select id="p_oid" name="p_oid" class="form-select" required>
-                        <option value="">Selecciona...</option>
-                        @foreach (var v in Model.Ventas)
+        <div class="row g-3">
+            <div class="col-12 col-lg-7">
+                <div class="card h-100">
+                    <div class="card-body p-4">
+                        <h2 class="h5 mb-3">Elige la skin</h2>
+                        <div class="mb-3">
+                            <label for="p_oid" class="form-label">Venta</label>
+                            <select id="p_oid" name="p_oid" class="form-select" required>
+                                <option value="">Selecciona...</option>
+                                @foreach (var v in Model.Ventas)
+                                {
+                                    <option value="@v.VentaId" data-activo="@v.ActivoId" data-precio="@v.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-divisa="@v.Divisa" selected="@(Model.VentaId == v.VentaId)">@v.Texto</option>
+                                }
+                            </select>
+                        </div>
+                        @if (Model.EsAdministrador)
                         {
-                            <option value="@v.VentaId" data-activo="@v.ActivoId" data-precio="@v.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-divisa="@v.Divisa" selected="@(Model.VentaId == v.VentaId)">@v.Texto</option>
+                            <div class="mb-0">
+                                <label for="p_comprador_oid" class="form-label">Comprador</label>
+                                <select id="p_comprador_oid" name="p_comprador_oid" asp-items="Model.Compradores" class="form-select" required>
+                                    <option value="">Selecciona...</option>
+                                </select>
+                            </div>
                         }
-                    </select>
+                        else
+                        {
+                            <div class="mb-0">
+                                <label for="comprador_nombre" class="form-label">Comprador</label>
+                                <input id="comprador_nombre" type="text" class="form-control" value="@Model.CompradorNombre" readonly />
+                                <input type="hidden" name="p_comprador_oid" value="@Model.CompradorId" />
+                            </div>
+                        }
+                    </div>
                 </div>
-                @if (Model.EsAdministrador)
-                {
-                    <div class="mb-3">
-                        <label for="p_comprador_oid" class="form-label">Comprador</label>
-                        <select id="p_comprador_oid" name="p_comprador_oid" asp-items="Model.Compradores" class="form-select" required>
-                            <option value="">Selecciona...</option>
-                        </select>
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <div class="card h-100 bg-primary-subtle border-primary-subtle">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <p class="small text-body-secondary mb-1">Total a pagar</p>
+                        <p id="total-pagar" class="cifra fs-2 fw-bold text-body-emphasis mb-1" aria-live="polite">—</p>
+                        <p id="total-detalle" class="small text-body-secondary mb-4">Selecciona una venta para ver el importe.</p>
+                        <div class="d-grid gap-2 mt-auto">
+                            <button type="submit" class="btn btn-primary">Confirmar compra</button>
+                            <a asp-action="FiltrarVentasPorEstado" class="btn btn-outline-secondary">Volver a ventas</a>
+                        </div>
                     </div>
-                }
-                else
-                {
-                    <div class="mb-3">
-                        <label class="form-label">Comprador</label>
-                        <input type="text" class="form-control" value="@Model.CompradorNombre" readonly />
-                        <input type="hidden" name="p_comprador_oid" value="@Model.CompradorId" />
-                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+}
+
+@section Scripts {
+    <script>
+        // Muestra el importe de la venta elegida (los datos salen de las opciones del desplegable).
+        (function () {
+            var select = document.getElementById('p_oid');
+            var total = document.getElementById('total-pagar');
+            var detalle = document.getElementById('total-detalle');
+            if (!select || !total || !detalle) return;
+            function formato(precio, divisa) {
+                var n = parseFloat(precio);
+                if (isNaN(n)) return '—';
+                try {
+                    return new Intl.NumberFormat(document.documentElement.lang || 'es-ES', { style: 'currency', currency: divisa }).format(n);
+                } catch (e) {
+                    return n.toFixed(2) + ' ' + divisa;
                 }
             }
-        </div>
-        @if (Model.Ventas.Any())
-        {
-            <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-                <button type="submit" class="btn btn-success">Comprar</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Volver a ventas</a>
-            </div>
-        }
-    </form>
-</div>
+            function actualizar() {
+                var option = select.options[select.selectedIndex];
+                if (!option || !option.value) {
+                    total.textContent = '—';
+                    detalle.textContent = 'Selecciona una venta para ver el importe.';
+                    return;
+                }
+                total.textContent = formato(option.dataset.precio, option.dataset.divisa);
+                detalle.textContent = option.textContent;
+            }
+            select.addEventListener('change', actualizar);
+            actualizar();
+        })();
+    </script>
+}

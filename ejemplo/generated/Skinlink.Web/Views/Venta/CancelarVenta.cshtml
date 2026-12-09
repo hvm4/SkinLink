@@ -1,49 +1,80 @@
 @model Skinlink.Web.ViewModels.OperacionVentaViewModel
 @{
     ViewData["Title"] = "Cancelar venta";
+    var hayVentas = Model.Ventas.Any();
+    var volverGestion = User.EsAdministrador();
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Cancelar venta</h1>
-        <p class="text-body-secondary mb-0">Cancela una venta disponible o en proceso. El activo vuelve a quedar fuera de venta.</p>
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Vender</p>
+    <h1 class="h2 mb-1">Cancelar venta</h1>
+    <p class="text-body-secondary mb-0">Cancela una venta disponible o en proceso. El activo vuelve a quedar fuera de venta.</p>
+</div>
+
+<partial name="_MensajesOperacion" />
+
+@if (!hayVentas)
+{
+    <div class="card">
+        <div class="card-body p-4">
+            <div class="alert alert-info">No hay ventas que puedas cancelar.</div>
+            <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+        </div>
     </div>
+}
+else
+{
     <form asp-action="CancelarVenta" method="post">
         @Html.AntiForgeryToken()
-        <div class="card-body p-4">
-            <partial name="_MensajesOperacion" />
-
-            @if (!Model.Ventas.Any())
-            {
-                <div class="alert alert-info mb-0">No hay ventas que puedas cancelar.</div>
-            }
-            else
-            {
-                <div class="mb-3">
-                    <label for="p_oid" class="form-label">Venta</label>
-                    <select id="p_oid" name="p_oid" class="form-select" required>
-                        <option value="">Selecciona...</option>
-                        @foreach (var v in Model.Ventas)
-                        {
-                            <option value="@v.VentaId" data-activo="@v.ActivoId" data-precio="@v.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-divisa="@v.Divisa" selected="@(Model.VentaId == v.VentaId)">@v.Texto</option>
-                        }
-                    </select>
+        <div class="row g-3">
+            <div class="col-12 col-lg-7">
+                <div class="card h-100">
+                    <div class="card-body p-4">
+                        <h2 class="h5 mb-3">Elige la venta</h2>
+                        <label for="p_oid" class="form-label">Venta</label>
+                        <select id="p_oid" name="p_oid" class="form-select" required>
+                            <option value="">Selecciona...</option>
+                            @foreach (var v in Model.Ventas)
+                            {
+                                <option value="@v.VentaId" data-activo="@v.ActivoId" data-precio="@v.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-divisa="@v.Divisa" selected="@(Model.VentaId == v.VentaId)">@v.Texto</option>
+                            }
+                        </select>
+                    </div>
                 </div>
-            }
-        </div>
-        @if (Model.Ventas.Any())
-        {
-            <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-                <button type="submit" class="btn btn-danger">Cancelar venta</button>
-                @if (User.EsAdministrador())
-                {
-                    <a asp-action="Index" class="btn btn-outline-secondary">Volver a ventas</a>
-                }
-                else
-                {
-                    <a asp-action="PonerALaVenta" class="btn btn-outline-secondary">Volver a mis ventas</a>
-                }
             </div>
-        }
+
+            <div class="col-12 col-lg-5">
+                <div class="card h-100 bg-danger-subtle border-danger-subtle">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <p class="small text-body-secondary mb-1">Dejas de ofrecer por</p>
+                        <p id="precio-cancelar" class="cifra fs-2 fw-bold text-body-emphasis mb-1" aria-live="polite">—</p>
+                        <p class="small text-body-secondary mb-4">La venta se cancela y el activo queda libre en tu inventario. Podrás volver a publicarlo cuando quieras.</p>
+                        <div class="d-grid gap-2 mt-auto">
+                            @* Acción destructiva: se usa el rojo de la guía (btn-danger) en lugar del naranja. *@
+                            <button type="submit" class="btn btn-danger">Cancelar venta</button>
+                            <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </form>
-</div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var select = document.getElementById('p_oid');
+            var precio = document.getElementById('precio-cancelar');
+            if (!select || !precio) return;
+            function actualizar() {
+                var option = select.options[select.selectedIndex];
+                precio.textContent = option && option.value
+                    ? parseFloat(option.dataset.precio).toFixed(2) + ' ' + (option.dataset.divisa || '')
+                    : '—';
+            }
+            select.addEventListener('change', actualizar);
+            actualizar();
+        })();
+    </script>
+}

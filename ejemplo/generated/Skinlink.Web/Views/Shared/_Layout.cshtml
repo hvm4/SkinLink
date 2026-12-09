@@ -72,7 +72,15 @@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <span class="navbar-text d-flex align-items-center gap-2 py-0">
-                            <span class="fw-medium text-body-emphasis">@User.GetNombreUsuario()</span>
+                            @if (User.IsInRole(Roles.Usuario) || User.EsAdministrador())
+                            {
+                                <a class="fw-medium link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover" asp-controller="Usuario" asp-action="Perfil" aria-current="@PaginaActual("Usuario", "Perfil")" title="Ver mi perfil">@User.GetNombreUsuario()</a>
+                            }
+                            else
+                            {
+                                @* Cuenta suspendida: sin roles, no tiene acceso al perfil. *@
+                                <span class="fw-medium text-body-emphasis">@User.GetNombreUsuario()</span>
+                            }
                             @if (User.EsAdministrador())
                             {
                                 <span class="badge text-bg-secondary">Administrador</span>

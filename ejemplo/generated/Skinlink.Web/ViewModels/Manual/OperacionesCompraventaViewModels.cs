@@ -26,6 +26,9 @@ public sealed class OperacionVentaViewModel
     public List<VentaOperacionItem> Ventas { get; set; } = new();
     public int? VentaId { get; set; }
 
+    /// <summary>Página desde la que se llegó (p. ej. mis activos en venta); se vuelve a ella al terminar.</summary>
+    public string? ReturnUrl { get; set; }
+
     public bool EsAdministrador { get; set; }
 
     public int? CompradorId { get; set; }

@@ -44,6 +44,9 @@ public partial class ActivoDigitalController
             var activos = await unitOfWork.ActivoDigitalRepository.ReadAllAsync();
             var favoritos = await unitOfWork.FavoritoRepository.ReadAllAsync();
             model.Propios = activos.Where(a => a.Inventario?.Usuario?.Id == yo).Select(a => a.Id).ToHashSet();
+            model.VentasPropias = activos
+                .Where(a => a.Inventario?.Usuario?.Id == yo && a.EnVenta && a.Venta is not null)
+                .ToDictionary(a => a.Id, a => a.Venta!.Id);
             model.Favoritos = favoritos.Where(f => f.Usuario?.Id == yo && f.ActivoDigital is not null).Select(f => f.ActivoDigital.Id).ToHashSet();
         }
         return View("Buscar", model);

@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "Buscar activos";
     var filtrosAbiertos = Model.FiltroAplicado is null;
+    // Página actual: tras editar o cancelar una venta se vuelve aquí.
+    var volver = Context.Request.Path + Context.Request.QueryString;
 }
 
 <div class="mb-4 d-flex flex-column flex-md-row align-items-md-end justify-content-md-between gap-3">
@@ -152,6 +154,15 @@
                                     {
                                         <a asp-controller="Venta" asp-action="PonerALaVenta" asp-route-activoId="@activo.Id" class="btn btn-outline-secondary">Vender</a>
                                     }
+                                    @if (esPropio && activo.EnVenta && Model.VentasPropias.TryGetValue(activo.Id, out var ventaId))
+                                    {
+                                        <a asp-controller="Venta" asp-action="EditarPrecio" asp-route-p_oid="@ventaId" asp-route-returnUrl="@volver" class="btn btn-outline-secondary">Editar precio</a>
+                                        <form asp-controller="Venta" asp-action="CancelarVenta" method="post" class="m-0" data-confirmar="¿Cancelar la venta de @activo.Nombre? El activo volverá a quedar fuera de venta.">
+                                            <input type="hidden" name="p_oid" value="@ventaId" />
+                                            <input type="hidden" name="returnUrl" value="@volver" />
+                                            <button type="submit" class="btn btn-outline-secondary">Cancelar venta</button>
+                                        </form>
+                                    }
                                     @if (!esPropio && !Model.EsAdministrador)
                                     {
                                         <form asp-controller="Favorito" asp-action="Alternar" method="post" class="m-0">
@@ -168,4 +179,15 @@
             }
         </div>
     }
+}
+
+@section Scripts {
+    <script>
+        // Pide confirmación antes de cancelar una venta desde el listado.
+        document.querySelectorAll('form[data-confirmar]').forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                if (!window.confirm(form.dataset.confirmar)) event.preventDefault();
+            });
+        });
+    </script>
 }

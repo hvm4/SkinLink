@@ -29,6 +29,9 @@ public sealed class ActivoBusquedaViewModel
 
     public HashSet<int> Propios { get; set; } = new();
 
+    /// <summary>Para mis activos en venta: id del activo -> id de su venta (para editar o cancelar desde el listado).</summary>
+    public Dictionary<int, int> VentasPropias { get; set; } = new();
+
     public HashSet<int> Favoritos { get; set; } = new();
 }
 

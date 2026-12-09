@@ -57,7 +57,7 @@ public partial class VentaController
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(VentaController_EditarPrecio_POST_attributes) START*/
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> EditarPrecio(int p_oid, Moneda p_nuevoPrecio)
+    public async Task<IActionResult> EditarPrecio(int p_oid, Moneda p_nuevoPrecio, string? returnUrl = null)
     {
     /*PROTECTED REGION ID(VentaController_EditarPrecio_POST_body) ENABLED START*/
 
@@ -66,7 +66,7 @@ public partial class VentaController
         if (!ModelState.IsValid)
         {
             TempData["Error"] = "Revisa el nuevo precio: importe y divisa son obligatorios.";
-            return RedirectToAction(nameof(EditarPrecio), new { p_oid });
+            return VolverAOrigen(returnUrl, nameof(EditarPrecio), new { p_oid });
         }
 
         try
@@ -80,7 +80,7 @@ public partial class VentaController
         {
             TempData["Error"] = this.MensajeDeError(ex);
         }
-        return RedirectToAction(nameof(EditarPrecio), new { p_oid });
+        return VolverAOrigen(returnUrl, nameof(EditarPrecio), new { p_oid });
     /*PROTECTED REGION END*/
     }
 
@@ -88,7 +88,7 @@ public partial class VentaController
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(VentaController_CancelarVenta_POST_attributes) START*/
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> CancelarVenta(int p_oid)
+    public async Task<IActionResult> CancelarVenta(int p_oid, string? returnUrl = null)
     {
     /*PROTECTED REGION ID(VentaController_CancelarVenta_POST_body) ENABLED START*/
 
@@ -97,7 +97,7 @@ public partial class VentaController
         if (!ModelState.IsValid)
         {
             TempData["Error"] = "Elige una venta para cancelar.";
-            return RedirectToAction(nameof(CancelarVenta));
+            return VolverAOrigen(returnUrl, nameof(CancelarVenta), null);
         }
 
         try
@@ -111,7 +111,7 @@ public partial class VentaController
         {
             TempData["Error"] = this.MensajeDeError(ex);
         }
-        return RedirectToAction(nameof(CancelarVenta));
+        return VolverAOrigen(returnUrl, nameof(CancelarVenta), null);
     /*PROTECTED REGION END*/
     }
 

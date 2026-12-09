@@ -18,20 +18,22 @@ public partial class VentaController
     }
 
     [HttpGet]
-    public async Task<IActionResult> EditarPrecio(int? p_oid)
+    public async Task<IActionResult> EditarPrecio(int? p_oid, string? returnUrl = null)
     {
         var model = await CompraventaWebHelper.CargarVentasAsync(
             _formUnitOfWorkFactory, User, ModoVentas.Gestionar,
             v => v.EstadoVenta == EstadoVenta.Disponible, p_oid);
+        model.ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         return View(model);
     }
 
     [HttpGet]
-    public async Task<IActionResult> CancelarVenta(int? p_oid)
+    public async Task<IActionResult> CancelarVenta(int? p_oid, string? returnUrl = null)
     {
         var model = await CompraventaWebHelper.CargarVentasAsync(
             _formUnitOfWorkFactory, User, ModoVentas.Gestionar,
             v => v.EstadoVenta is EstadoVenta.Disponible or EstadoVenta.EnProceso, p_oid);
+        model.ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         return View(model);
     }
 

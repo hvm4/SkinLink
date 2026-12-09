@@ -18,7 +18,14 @@
     <div class="card">
         <div class="card-body p-4">
             <div class="alert alert-info">No hay ventas disponibles cuyo precio puedas editar.</div>
-            <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+            @if (Model.ReturnUrl is not null)
+            {
+                <a href="@Model.ReturnUrl" class="btn btn-outline-secondary">Volver</a>
+            }
+            else
+            {
+                <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+            }
         </div>
     </div>
 }
@@ -26,6 +33,7 @@ else
 {
     <form asp-action="EditarPrecio" method="post">
         @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
         <div class="row g-3">
             <div class="col-12 col-lg-7">
                 <div class="card h-100">
@@ -63,7 +71,14 @@ else
                         <p class="small text-body-secondary mb-4">Selecciona una venta para ver su precio.</p>
                         <div class="d-grid gap-2 mt-auto">
                             <button type="submit" class="btn btn-primary">Guardar precio</button>
-                            <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+                            @if (Model.ReturnUrl is not null)
+                            {
+                                <a href="@Model.ReturnUrl" class="btn btn-outline-secondary">Volver</a>
+                            }
+                            else
+                            {
+                                <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+                            }
                         </div>
                     </div>
                 </div>

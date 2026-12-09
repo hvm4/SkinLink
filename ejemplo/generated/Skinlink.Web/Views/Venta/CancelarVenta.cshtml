@@ -18,7 +18,14 @@
     <div class="card">
         <div class="card-body p-4">
             <div class="alert alert-info">No hay ventas que puedas cancelar.</div>
-            <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+            @if (Model.ReturnUrl is not null)
+            {
+                <a href="@Model.ReturnUrl" class="btn btn-outline-secondary">Volver</a>
+            }
+            else
+            {
+                <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+            }
         </div>
     </div>
 }
@@ -26,6 +33,7 @@ else
 {
     <form asp-action="CancelarVenta" method="post">
         @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
         <div class="row g-3">
             <div class="col-12 col-lg-7">
                 <div class="card h-100">
@@ -52,7 +60,14 @@ else
                         <div class="d-grid gap-2 mt-auto">
                             @* Acción destructiva: se usa el rojo de la guía (btn-danger) en lugar del naranja. *@
                             <button type="submit" class="btn btn-danger">Cancelar venta</button>
-                            <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+                            @if (Model.ReturnUrl is not null)
+                            {
+                                <a href="@Model.ReturnUrl" class="btn btn-outline-secondary">Volver</a>
+                            }
+                            else
+                            {
+                                <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+                            }
                         </div>
                     </div>
                 </div>

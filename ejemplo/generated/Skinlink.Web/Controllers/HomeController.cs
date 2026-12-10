@@ -1,5 +1,9 @@
 using System.Diagnostics;
+using ejemplo.Application.Abstractions;
+using ejemplo.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
+using Skinlink.Web.Assemblers;
+using Skinlink.Web.Utils;
 using Skinlink.Web.Utils.Security;
 using Skinlink.Web.ViewModels;
 
@@ -7,7 +11,41 @@ namespace Skinlink.Web.Controllers;
 
 public sealed class HomeController : Controller
 {
-    public IActionResult Index() => User.EsAdministrador() ? View() : View("Inicio");
+    private readonly IUnitOfWorkFactory _unitOfWorkFactory;
+
+    public HomeController(IUnitOfWorkFactory unitOfWorkFactory)
+    {
+        _unitOfWorkFactory = unitOfWorkFactory;
+    }
+
+    public async Task<IActionResult> Index()
+    {
+        if (User.EsAdministrador())
+        {
+            return View();
+        }
+
+        await using var uow = _unitOfWorkFactory.Create();
+        var todasLasVentas = await uow.VentaRepository.ReadAllAsync();
+
+        var ventasAleatorias = todasLasVentas
+            .Where(v => v.EstadoVenta == EstadoVenta.Disponible && v.ActivoDigital is not null)
+            .OrderBy(_ => Random.Shared.Next())
+            .Take(3)
+            .ToList();
+
+        ViewData["ImagenesActivos"] = ventasAleatorias.ToDictionary(
+            v => v.Id,
+            v => ImagenesDominio.Skin(
+                v.ActivoDigital!.Imagen,
+                v.ActivoDigital.Atributos?.Rareza ?? Rareza.Comun));
+
+        var modelo = ventasAleatorias
+            .Select(VentaAssembler.ToViewModel)
+            .ToList();
+
+        return View("Inicio", modelo);
+    }
 
     public IActionResult Privacy() => View();
 

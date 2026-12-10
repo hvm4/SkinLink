@@ -1,6 +1,12 @@
+@model List<Skinlink.Web.ViewModels.VentaViewModel>
+@using ejemplo.Domain.Enums
+@using Skinlink.Web.Utils
 @{
     var conSesion = User.Identity?.IsAuthenticated == true;
     var esUsuario = User.IsInRole(Roles.Usuario);
+    var yo = User.GetUsuarioId();
+    var imagenes = ViewData["ImagenesActivos"] as Dictionary<int, string>;
+    var ventasDestacadas = Model ?? new List<Skinlink.Web.ViewModels.VentaViewModel>();
 }
 
 @if (conSesion && !esUsuario)
@@ -19,40 +25,37 @@
 }
 else
 {
-    <section class="card overflow-hidden mb-4">
-        <div class="row g-0">
-            <div class="col-12 col-lg-6 order-lg-2">
-                <picture>
-                    <source media="(min-width: 576px)" srcset="@Url.Content("~/img/inicio-hero.jpg")" />
-                    <img src="~/img/inicio-hero-movil.jpg" alt="" class="hero-inicio-imagen" />
-                </picture>
-            </div>
-            <div class="col-12 col-lg-6 order-lg-1">
-                <div class="card-body p-4 p-md-5">
+    <section class="card overflow-hidden mb-4 position-relative border-0">
+        <picture>
+            <source media="(min-width: 576px)" srcset="@Url.Content("~/img/inicio-hero.jpg")" />
+            <img src="~/img/inicio-hero-movil.jpg" alt="" class="hero-inicio-imagen position-absolute top-0 start-0 w-100 h-100 object-fit-cover" />
+        </picture>
+        <div class="hero-inicio-overlay position-absolute top-0 start-0 w-100 h-100" aria-hidden="true"></div>
+        <div class="card-body p-4 p-md-5 position-relative z-1">
+            <div class="col-12 col-lg-8 col-xl-7">
+                @if (conSesion)
+                {
+                    <span class="badge text-bg-primary mb-3">Tu cuenta</span>
+                    <h1 class="mb-2 text-white">Hola, @User.GetNombreUsuario()</h1>
+                    <p class="text-light opacity-75 mb-4">Todo lo que puedes hacer en SkinLink, agrupado.</p>
+                }
+                else
+                {
+                    <span class="badge text-bg-primary mb-3">Catálogo abierto</span>
+                    <h1 class="mb-2 text-white">Explora skins y cajas sin registro</h1>
+                    <p class="text-light opacity-75 mb-4">Compra, vende e intercambia skins. Puedes ver los activos, las cajas y la reputación de los vendedores sin cuenta; para operar, inicia sesión o regístrate.</p>
+                }
+                <div class="d-grid d-sm-flex gap-2">
                     @if (conSesion)
                     {
-                        <span class="badge text-bg-primary mb-3">Tu cuenta</span>
-                        <h1 class="mb-2">Hola, @User.GetNombreUsuario()</h1>
-                        <p class="text-body-secondary mb-4">Todo lo que puedes hacer en SkinLink, agrupado.</p>
+                        <a class="btn btn-primary" asp-controller="ActivoDigital" asp-action="Buscar">Explorar catálogo</a>
+                        <a class="btn btn-outline-secondary bg-dark bg-opacity-50" asp-controller="Usuario" asp-action="Perfil">Ver mi perfil</a>
                     }
                     else
                     {
-                        <span class="badge text-bg-primary mb-3">Catálogo abierto</span>
-                        <h1 class="mb-2">Explora skins y cajas sin registro</h1>
-                        <p class="text-body-secondary mb-4">Compra, vende e intercambia skins. Puedes ver los activos, las cajas y la reputación de los vendedores sin cuenta; para operar, inicia sesión o regístrate.</p>
+                        <a class="btn btn-primary" asp-controller="ActivoDigital" asp-action="Buscar">Explorar catálogo</a>
+                        <a class="btn btn-outline-secondary bg-dark bg-opacity-50" asp-controller="Usuario" asp-action="Register">Crear cuenta</a>
                     }
-                    <div class="d-grid d-sm-flex gap-2">
-                        @if (conSesion)
-                        {
-                            <a class="btn btn-outline-secondary" asp-controller="ActivoDigital" asp-action="Buscar">Explorar catálogo</a>
-                            <a class="btn btn-outline-secondary" asp-controller="Usuario" asp-action="Perfil">Ver mi perfil</a>
-                        }
-                        else
-                        {
-                            <a class="btn btn-primary" asp-controller="ActivoDigital" asp-action="Buscar">Explorar catálogo</a>
-                            <a class="btn btn-outline-secondary" asp-controller="Usuario" asp-action="Register">Crear cuenta</a>
-                        }
-                    </div>
                 </div>
             </div>
         </div>
@@ -61,6 +64,51 @@ else
     @if (conSesion)
     {
         <partial name="_MensajesOperacion" />
+    }
+
+    @if (ventasDestacadas.Any())
+    {
+        <section class="mb-4" aria-labelledby="ventas-destacadas-titulo">
+            <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-3">
+                <div>
+                    <h2 id="ventas-destacadas-titulo" class="h4 mb-0">Artículos destacados en venta</h2>
+                    <p class="small text-body-secondary mb-0">Selección aleatoria del mercado disponible ahora mismo.</p>
+                </div>
+                <a asp-controller="ActivoDigital" asp-action="Buscar" class="btn btn-outline-secondary btn-sm">Ver todas las ventas</a>
+            </div>
+            <div class="row row-cols-1 row-cols-md-3 g-3">
+                @foreach (var v in ventasDestacadas)
+                {
+                    var esMia = v.VendedorId == yo;
+                    var puedeComprar = !esMia && esUsuario;
+                    <div class="col">
+                        <article class="card card-clickable h-100 overflow-hidden position-relative">
+                            <div class="ratio ratio-4x3 bg-body-tertiary">
+                                <img src="@Url.Content("~/" + (imagenes is not null && imagenes.TryGetValue(v.Id, out var rutaImagen) ? rutaImagen : ImagenesDominio.Skin(null, Rareza.Comun)))"
+                                     alt="@v.ActivoDigitalLabel"
+                                     class="object-fit-cover"
+                                     loading="lazy" />
+                            </div>
+                            <div class="card-body p-3 p-md-4 d-flex flex-column">
+                                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                    <span class="badge text-bg-success">Disponible</span>
+                                    <span class="small text-body-secondary">Vendedor: @v.VendedorLabel</span>
+                                </div>
+                                <h3 class="h5 mb-1">@v.ActivoDigitalLabel</h3>
+                                <p class="cifra fs-4 fw-bold text-body-emphasis mb-3">@TextosDominio.Precio(v.PrecioVentaValor, v.PrecioVentaDivisa)</p>
+                                <div class="d-flex flex-wrap gap-2 mt-auto">
+                                    <a asp-controller="Venta" asp-action="Details" asp-route-id="@v.Id" class="btn btn-outline-secondary stretched-link">Detalles</a>
+                                    @if (puedeComprar)
+                                    {
+                                        <a asp-controller="Venta" asp-action="ProcesarCompraSkin" asp-route-p_oid="@v.Id" class="btn btn-primary position-relative z-1">Comprar</a>
+                                    }
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                }
+            </div>
+        </section>
     }
 
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 mb-4">

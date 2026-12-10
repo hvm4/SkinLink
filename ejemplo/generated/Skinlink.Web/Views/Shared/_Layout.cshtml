@@ -64,9 +64,8 @@
                         <li class="nav-item"><a class="@ClaseEnlace("CajaMisteriosa", "Buscar")" aria-current="@PaginaActual("CajaMisteriosa", "Buscar")" asp-controller="CajaMisteriosa" asp-action="Buscar">Cajas</a></li>
                         @if (User.IsInRole(Roles.Usuario) || User.EsAdministrador())
                         {
-                            <li class="nav-item"><a class="@ClaseEnlace("Usuario", "Perfil")" aria-current="@PaginaActual("Usuario", "Perfil")" asp-controller="Usuario" asp-action="Perfil">Mi perfil</a></li>
-                            <li class="nav-item"><a class="@ClaseEnlace("Usuario", "ReclamarRecompensaDiaria")" aria-current="@PaginaActual("Usuario", "ReclamarRecompensaDiaria")" asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria">Recompensa diaria</a></li>
-                            <li class="nav-item"><a class="@ClaseEnlace("Transaccion", "FiltrarTransaccionesPorRangoFechas")" aria-current="@PaginaActual("Transaccion", "FiltrarTransaccionesPorRangoFechas")" asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas">Mis movimientos</a></li>
+                            <li class="nav-item"><a class="@ClaseEnlace("Usuario", "ReclamarRecompensaDiaria")" aria-current="@PaginaActual("Usuario", "ReclamarRecompensaDiaria")" asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria">Recompensas</a></li>
+                            <li class="nav-item"><a class="@ClaseEnlace("Transaccion", "FiltrarTransaccionesPorRangoFechas")" aria-current="@PaginaActual("Transaccion", "FiltrarTransaccionesPorRangoFechas")" asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas">Movimientos</a></li>
                         }
                         @if (User.EsAdministrador())
                         {

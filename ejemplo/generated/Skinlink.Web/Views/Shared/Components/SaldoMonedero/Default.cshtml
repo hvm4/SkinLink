@@ -1,0 +1,10 @@
+@model SaldoMonederoViewModel
+@{
+    var importe = TextosDominio.Precio(Model.SaldoDisponible, Model.Divisa);
+}
+<a asp-controller="Monedero" asp-action="Details" asp-route-id="@Model.MonederoId"
+   class="d-flex flex-column text-xl-end lh-sm text-decoration-none link-body-emphasis link-opacity-75-hover"
+   title="Ver mi monedero" aria-label="Saldo disponible @importe. Ir a mi monedero">
+    <span class="small text-body-secondary">Saldo</span>
+    <span class="cifra fw-bold">@importe</span>
+</a>

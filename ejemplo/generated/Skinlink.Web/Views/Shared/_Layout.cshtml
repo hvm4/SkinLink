@@ -23,6 +23,21 @@
             || (controlador == "Usuario" && accion == "Perfil" && esMiPerfil);
         string ClaseEnlace(string controlador, string accion) => EsActual(controlador, accion) ? "nav-link active" : "nav-link";
         string? PaginaActual(string controlador, string accion) => EsActual(controlador, accion) ? "page" : null;
+
+        // Saldo del monedero (solo usuarios con rol). Se carga una vez y se pinta en móvil y en escritorio.
+        // El resultado del componente solo se puede escribir una vez, así que se pasa a texto para reutilizarlo.
+        Microsoft.AspNetCore.Html.HtmlString? saldoNav = null;
+        if (User.IsInRole(Roles.Usuario))
+        {
+            var contenidoSaldo = await Component.InvokeAsync("SaldoMonedero");
+            using var escritorSaldo = new System.IO.StringWriter();
+            contenidoSaldo.WriteTo(escritorSaldo, System.Text.Encodings.Web.HtmlEncoder.Default);
+            var htmlSaldo = escritorSaldo.ToString();
+            if (!string.IsNullOrWhiteSpace(htmlSaldo))
+            {
+                saldoNav = new Microsoft.AspNetCore.Html.HtmlString(htmlSaldo);
+            }
+        }
     }
     <header>
         <nav class="navbar navbar-expand-xl navbar-dark bg-navegacion shadow-sm" aria-label="Navegación principal">
@@ -30,6 +45,10 @@
                 <a class="navbar-brand" asp-controller="Home" asp-action="Index">
                     <img src="~/img/logo-skinlink.png" alt="SkinLink" class="logo-skinlink" />
                 </a>
+                @if (saldoNav is not null)
+                {
+                    <div class="ms-auto me-3 d-xl-none">@saldoNav</div>
+                }
                 @if (User.Identity?.IsAuthenticated != true)
                 {
                     <a class="btn btn-primary btn-sm ms-auto me-2 d-xl-none" asp-controller="Usuario" asp-action="Register">Crear cuenta</a>
@@ -71,6 +90,10 @@
                     <div class="d-flex flex-column flex-xl-row align-items-xl-center gap-2 gap-xl-3 pb-2 pb-xl-0">
                     @if (User.Identity?.IsAuthenticated == true)
                     {
+                        @if (saldoNav is not null)
+                        {
+                            <div class="d-none d-xl-block">@saldoNav</div>
+                        }
                         <span class="navbar-text d-flex align-items-center gap-2 py-0">
                             @if (User.IsInRole(Roles.Usuario) || User.EsAdministrador())
                             {

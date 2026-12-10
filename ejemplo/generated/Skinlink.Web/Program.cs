@@ -16,7 +16,7 @@ Skinlink.Web.Configuration.HariaApplicationRegistration.AddHariaApplication(buil
 builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(cookie =>
     {
-        cookie.LoginPath = "/Account/Login";
+        cookie.LoginPath = "/Account/SesionNecesaria";
         cookie.AccessDeniedPath = "/Account/AccessDenied";
         cookie.Cookie.HttpOnly = true;
         cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;

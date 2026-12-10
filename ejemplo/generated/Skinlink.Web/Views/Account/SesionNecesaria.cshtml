@@ -1,0 +1,106 @@
+@model string
+@{
+    ViewData["Title"] = "Sesión necesaria";
+    var returnUrl = Url.IsLocalUrl(Model) ? Model : null;
+}
+
+<nav aria-label="Ruta de navegación" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-body-secondary text-decoration-none">Inicio</a></li>
+        <li class="breadcrumb-item active text-body-secondary" aria-current="page">Sección privada</li>
+    </ol>
+</nav>
+
+<section class="card overflow-hidden mb-3 border">
+    <div class="row g-0">
+        <div class="col-12 col-lg-5 d-flex flex-column">
+            <div class="card-body p-4 p-md-5 d-flex flex-column flex-grow-1">
+                <div class="sesion-icono-candado mb-4" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="11" width="16" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                </div>
+
+                <p class="small fw-semibold text-primary text-uppercase sesion-eyebrow mb-2">Acceso denegado · Sesión necesaria</p>
+                <h1 class="h2 fw-bold text-white mb-3">Tu colección empieza con una sesión</h1>
+                <p class="text-body-secondary mb-4">Necesitas iniciar sesión para acceder a esta sección. Entra en tu cuenta para continuar; si aún no tienes una, te damos la bienvenida.</p>
+
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl" class="btn btn-primary px-4">Iniciar sesión</a>
+                    <a asp-controller="Usuario" asp-action="Register" class="btn btn-outline-secondary px-4">Crear cuenta</a>
+                </div>
+
+                <div class="mb-4">
+                    <a asp-controller="ActivoDigital" asp-action="Buscar" class="small fw-medium text-decoration-none d-inline-flex align-items-center gap-1">
+                        <span aria-hidden="true">&larr;</span> Volver a explorar el catálogo público
+                    </a>
+                </div>
+
+                <p class="small text-body-secondary opacity-75 mt-auto mb-0">No has iniciado sesión. Tu acceso está a un paso.</p>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-7 position-relative sesion-panel-visual">
+            <picture>
+                <source media="(min-width: 576px)" srcset="@Url.Content("~/img/inicio-hero.jpg")" />
+                <img src="~/img/inicio-hero-movil.jpg" alt="" class="position-absolute top-0 start-0 w-100 h-100 object-fit-cover" />
+            </picture>
+            <div class="sesion-visual-overlay position-absolute top-0 start-0 w-100 h-100" aria-hidden="true"></div>
+            <div class="position-relative z-1 h-100 d-flex flex-column justify-content-between p-4 p-md-5">
+                <div>
+                    <span class="badge text-bg-primary text-uppercase px-3 py-2">Catálogo abierto</span>
+                </div>
+                <div class="mt-5 pt-5">
+                    <h2 class="h3 fw-bold text-white mb-2">Explora primero.<br />Hazla tuya después.</h2>
+                    <p class="text-light opacity-75 mb-0">Descubre skins, rarezas y cajas sin registro. Para comprar o abrir cajas, inicia sesión.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row row-cols-1 row-cols-md-3 g-3">
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <svg class="text-primary flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-3.5-3.5" />
+                    </svg>
+                    <h2 class="h6 fw-semibold mb-0">Explora sin cuenta</h2>
+                </div>
+                <p class="small text-body-secondary mb-0">Consulta skins, cajas y precios en el catálogo público.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <svg class="text-primary flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M5 20a7 7 0 0 1 14 0" />
+                    </svg>
+                    <h2 class="h6 fw-semibold mb-0">Continúa con tu cuenta</h2>
+                </div>
+                <p class="small text-body-secondary mb-0">Accede a tu perfil, inventario privado y preferencias.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <svg class="text-primary flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3 4 6v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V6l-8-3Z" />
+                        <path d="m9 12 2 2 4-4" />
+                    </svg>
+                    <h2 class="h6 fw-semibold mb-0">Acceso seguro</h2>
+                </div>
+                <p class="small text-body-secondary mb-0">Protege tu cuenta. Nunca compartas tu contraseña ni tus códigos 2FA.</p>
+            </div>
+        </div>
+    </div>
+</div>

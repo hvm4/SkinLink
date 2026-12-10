@@ -316,3 +316,35 @@ code { color: var(--bs-code-color); }
   border-color: var(--sl-acento);
   transform: translateY(-2px);
 }
+
+/* Pantalla de sesión necesaria */
+.sesion-icono-candado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: .75rem;
+  color: var(--sl-acento);
+  background-color: rgba(255, 107, 26, .12);
+  border: 1px solid rgba(255, 107, 26, .35);
+}
+
+.sesion-eyebrow {
+  font-size: .72rem;
+  letter-spacing: .08em;
+}
+
+.sesion-panel-visual {
+  min-height: 280px;
+}
+
+.sesion-visual-overlay {
+  background: linear-gradient(
+    180deg,
+    rgba(8, 11, 16, .15) 0%,
+    rgba(8, 11, 16, .45) 55%,
+    rgba(8, 11, 16, .92) 100%
+  );
+  pointer-events: none;
+}

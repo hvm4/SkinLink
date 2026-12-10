@@ -19,6 +19,8 @@ public sealed class AccountController : Controller
         _factory = factory;
     }
     [AllowAnonymous, HttpGet]
+    public IActionResult SesionNecesaria(string? returnUrl = null) => View(model: returnUrl);
+    [AllowAnonymous, HttpGet]
     public IActionResult Login(string? returnUrl = null) => View(new LoginViewModel { ReturnUrl = returnUrl });
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model)

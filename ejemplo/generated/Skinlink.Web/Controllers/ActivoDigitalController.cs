@@ -325,7 +325,7 @@ public partial class ActivoDigitalController : Controller
     /*PROTECTED REGION ID(ActivoDigitalController_FiltrarActivosPorColeccion_GET_attributes) ENABLED START*/
     [AllowAnonymous]
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> FiltrarActivosPorColeccion(string p_coleccion)
+    public async Task<IActionResult> FiltrarActivosPorColeccion(string? p_coleccion)
     {
     /*PROTECTED REGION ID(ActivoDigitalController_FiltrarActivosPorColeccion_GET_body) ENABLED START*/
 
@@ -333,8 +333,8 @@ public partial class ActivoDigitalController : Controller
         model.Coleccion = p_coleccion?.Trim();
         if (string.IsNullOrWhiteSpace(model.Coleccion))
         {
-            ModelState.AddModelError(nameof(model.Coleccion), "Indica el nombre de la colección.");
-            return View("Buscar", model);
+            var todos = await _activoDigitalService.ReadAllAsync();
+            return await MostrarBusquedaAsync(model, "Todos los activos", todos);
         }
         var result = await _activoDigitalService.FiltrarActivosPorColeccionAsync(model.Coleccion);
         return await MostrarBusquedaAsync(model, $"Colección: {model.Coleccion}", result);

@@ -11,7 +11,23 @@ public partial class ActivoDigitalController
 {
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult Buscar() => View("Buscar", NuevaBusqueda());
+    public async Task<IActionResult> Buscar(string? p_nombre = null)
+    {
+        var model = NuevaBusqueda();
+        var todos = await _activoDigitalService.ReadAllAsync();
+
+        if (!string.IsNullOrWhiteSpace(p_nombre))
+        {
+            var termino = p_nombre.Trim();
+            model.Nombre = termino;
+            var filtrados = todos.Where(a =>
+                !string.IsNullOrWhiteSpace(a.Nombre) &&
+                a.Nombre.Contains(termino, StringComparison.OrdinalIgnoreCase));
+            return await MostrarBusquedaAsync(model, $"Nombre: «{termino}»", filtrados);
+        }
+
+        return await MostrarBusquedaAsync(model, "Todos los activos", todos);
+    }
 
     [HttpGet]
     public async Task<IActionResult> Operaciones(int id) =>
@@ -29,6 +45,14 @@ public partial class ActivoDigitalController
 
     private async Task<IActionResult> MostrarBusquedaAsync(ActivoBusquedaViewModel model, string filtro, IEnumerable<ActivoDigital> resultados)
     {
+        var todosActivos = await _activoDigitalService.ReadAllAsync();
+        model.ColeccionesDisponibles = todosActivos
+            .Select(a => a.Coleccion?.Trim())
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(c => c, StringComparer.OrdinalIgnoreCase)
+            .ToList()!;
+
         model.FiltroAplicado = filtro;
         model.Resultados = resultados
             .OrderBy(a => a.Nombre)

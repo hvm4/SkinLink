@@ -2,7 +2,7 @@
 @using Skinlink.Web.Utils
 @{
     ViewData["Title"] = "Buscar activos";
-    var filtrosAbiertos = Model.FiltroAplicado is null;
+    var hayFiltroActivo = Model.FiltroAplicado is not null && Model.FiltroAplicado != "Todos los activos";
     // Página actual: tras editar o cancelar una venta se vuelve aquí.
     var volver = Context.Request.Path + Context.Request.QueryString;
 }
@@ -11,7 +11,7 @@
     <div>
         <p class="small fw-semibold text-primary mb-1">Marketplace</p>
         <h1 class="h2 mb-1">Buscar activos</h1>
-        <p class="text-body-secondary mb-0">Filtra las skins por rareza, colección o condición, o consulta cuáles están en venta.</p>
+        <p class="text-body-secondary mb-0">Busca por nombre o filtra las skins por rareza, colección o condición.</p>
     </div>
     @if (Model.Autenticado)
     {
@@ -27,12 +27,27 @@
 
 <partial name="_MensajesOperacion" />
 
+@* Buscador por nombre *@
+<form asp-action="Buscar" method="get" class="card mb-3">
+    <div class="card-body p-3">
+        <label for="p_nombre" class="form-label small text-body-secondary mb-1">Buscar por nombre del arma o skin</label>
+        <div class="input-group">
+            <input id="p_nombre" name="p_nombre" value="@Model.Nombre" class="form-control" placeholder="p. ej. AK-47, Asiimov, Dragon Lore..." />
+            <button type="submit" class="btn btn-primary px-4">Buscar</button>
+            @if (hayFiltroActivo)
+            {
+                <a asp-action="Buscar" class="btn btn-outline-secondary">Limpiar filtros</a>
+            }
+        </div>
+    </div>
+</form>
+
 @* En móvil los filtros se pliegan; desde md siempre se ven. *@
-<button type="button" class="btn btn-outline-secondary w-100 d-md-none mb-3" data-bs-toggle="collapse" data-bs-target="#filtros-activos" aria-expanded="@(filtrosAbiertos ? "true" : "false")" aria-controls="filtros-activos">
+<button type="button" class="btn btn-outline-secondary w-100 d-md-none mb-3" data-bs-toggle="collapse" data-bs-target="#filtros-activos" aria-expanded="@(!hayFiltroActivo ? "true" : "false")" aria-controls="filtros-activos">
     Filtros
 </button>
 
-<div id="filtros-activos" class="collapse d-md-block @(filtrosAbiertos ? "show" : "")">
+<div id="filtros-activos" class="collapse d-md-block @(!hayFiltroActivo ? "show" : "")">
     <div class="row g-3 mb-4">
         <div class="col-12 col-md-4">
             <form asp-action="FiltrarActivosPorRareza" method="get" class="card h-100">
@@ -52,8 +67,13 @@
             <form asp-action="FiltrarActivosPorColeccion" method="get" class="card h-100">
                 <div class="card-body p-3 d-flex flex-column gap-2">
                     <label for="p_coleccion" class="form-label mb-0">Colección</label>
-                    <input id="p_coleccion" name="p_coleccion" value="@Model.Coleccion" class="form-control" placeholder="p. ej. Phoenix" />
-                    <span asp-validation-for="Coleccion" class="text-danger"></span>
+                    <select id="p_coleccion" name="p_coleccion" class="form-select">
+                        <option value="">Todas las colecciones</option>
+                        @foreach (var coleccion in Model.ColeccionesDisponibles)
+                        {
+                            <option value="@coleccion" selected="@(string.Equals(Model.Coleccion, coleccion, StringComparison.OrdinalIgnoreCase))">@coleccion</option>
+                        }
+                    </select>
                     <button type="submit" class="btn btn-outline-secondary mt-auto">Filtrar por colección</button>
                 </div>
             </form>
@@ -110,7 +130,14 @@
 
 @if (Model.FiltroAplicado is not null)
 {
-    <h2 class="h5 mb-3">@Model.FiltroAplicado <span class="text-body-secondary">(<span class="cifra">@Model.Resultados.Count</span> resultados)</span></h2>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="h5 mb-0">@Model.FiltroAplicado <span class="text-body-secondary">(<span class="cifra">@Model.Resultados.Count</span> resultados)</span></h2>
+        @if (hayFiltroActivo)
+        {
+            <a asp-action="Buscar" class="btn btn-outline-secondary btn-sm">Ver todos los activos</a>
+        }
+    </div>
+
     @if (Model.Resultados.Count == 0)
     {
         <div class="alert alert-info">No hay activos que cumplan el filtro.</div>
@@ -123,7 +150,7 @@
                 var esPropio = Model.Autenticado && Model.Propios.Contains(activo.Id);
                 var esFavorito = Model.Autenticado && Model.Favoritos.Contains(activo.Id);
                 <div class="col">
-                    <article class="card h-100 overflow-hidden">
+                    <article class="card card-clickable h-100 overflow-hidden position-relative">
                         <div class="ratio ratio-4x3 bg-body-tertiary">
                             <img src="@Url.Content("~/" + ImagenesDominio.Skin(activo.Imagen, activo.AtributosRareza))" alt="@activo.Nombre" class="object-fit-cover" loading="lazy" />
                         </div>
@@ -140,22 +167,22 @@
                             <p class="small text-body-secondary mb-0">Precio estimado</p>
                             <p class="cifra fs-4 fw-bold text-body-emphasis mb-3">@TextosDominio.Precio(activo.PrecioEstimadoValor, activo.PrecioEstimadoDivisa)</p>
 
-                            @if (Model.Autenticado)
-                            {
-                                <div class="d-flex flex-wrap gap-2 mt-auto">
-                                    <a asp-action="Details" asp-route-id="@activo.Id" class="btn btn-outline-secondary">Detalles</a>
+                            <div class="d-flex flex-wrap gap-2 mt-auto">
+                                <a asp-action="Details" asp-route-id="@activo.Id" class="btn btn-outline-secondary stretched-link">Detalles</a>
+                                @if (Model.Autenticado)
+                                {
                                     @if (esPropio || Model.EsAdministrador)
                                     {
-                                        <a asp-action="Operaciones" asp-route-id="@activo.Id" class="btn btn-outline-secondary">Operaciones</a>
+                                        <a asp-action="Operaciones" asp-route-id="@activo.Id" class="btn btn-outline-secondary position-relative z-1">Operaciones</a>
                                     }
                                     @if (esPropio && !activo.EnVenta)
                                     {
-                                        <a asp-controller="Venta" asp-action="PonerALaVenta" asp-route-activoId="@activo.Id" class="btn btn-outline-secondary">Vender</a>
+                                        <a asp-controller="Venta" asp-action="PonerALaVenta" asp-route-activoId="@activo.Id" class="btn btn-outline-secondary position-relative z-1">Vender</a>
                                     }
                                     @if (esPropio && activo.EnVenta && Model.VentasPropias.TryGetValue(activo.Id, out var ventaId))
                                     {
-                                        <a asp-controller="Venta" asp-action="EditarPrecio" asp-route-p_oid="@ventaId" asp-route-returnUrl="@volver" class="btn btn-outline-secondary">Editar precio</a>
-                                        <form asp-controller="Venta" asp-action="CancelarVenta" method="post" class="m-0" data-confirmar="¿Cancelar la venta de @activo.Nombre? El activo volverá a quedar fuera de venta.">
+                                        <a asp-controller="Venta" asp-action="EditarPrecio" asp-route-p_oid="@ventaId" asp-route-returnUrl="@volver" class="btn btn-outline-secondary position-relative z-1">Editar precio</a>
+                                        <form asp-controller="Venta" asp-action="CancelarVenta" method="post" class="m-0 position-relative z-1" data-confirmar="¿Cancelar la venta de @activo.Nombre? El activo volverá a quedar fuera de venta.">
                                             <input type="hidden" name="p_oid" value="@ventaId" />
                                             <input type="hidden" name="returnUrl" value="@volver" />
                                             <button type="submit" class="btn btn-outline-secondary">Cancelar venta</button>
@@ -163,14 +190,14 @@
                                     }
                                     @if (!esPropio && !Model.EsAdministrador)
                                     {
-                                        <form asp-controller="Favorito" asp-action="Alternar" method="post" class="m-0">
+                                        <form asp-controller="Favorito" asp-action="Alternar" method="post" class="m-0 position-relative z-1">
                                             <input type="hidden" name="activoId" value="@activo.Id" />
                                             <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
                                             <button type="submit" class="btn btn-outline-secondary" aria-pressed="@(esFavorito ? "true" : "false")" title="@(esFavorito ? "Quitar de favoritos" : "Añadir a favoritos")">@(esFavorito ? "★ Favorito" : "☆ Favorito")</button>
                                         </form>
                                     }
-                                </div>
-                            }
+                                }
+                            </div>
                         </div>
                     </article>
                 </div>

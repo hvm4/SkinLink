@@ -5,11 +5,16 @@ namespace Skinlink.Web.ViewModels;
 
 public sealed class ActivoBusquedaViewModel
 {
+    [Display(Name = "Nombre")]
+    public string? Nombre { get; set; }
+
     [Display(Name = "Rareza")]
     public Rareza? Rareza { get; set; }
 
     [Display(Name = "Colección")]
     public string? Coleccion { get; set; }
+
+    public List<string> ColeccionesDisponibles { get; set; } = new();
 
     [Display(Name = "Condición")]
     public Condicion? Condicion { get; set; }
@@ -37,6 +42,12 @@ public sealed class ActivoBusquedaViewModel
 
 public sealed class CajaBusquedaViewModel
 {
+    [Display(Name = "Nombre")]
+    public string? Nombre { get; set; }
+
+    [Display(Name = "Estado")]
+    public bool? Activa { get; set; }
+
     [Display(Name = "Precio mínimo")]
     public double? PrecioMinimo { get; set; }
 

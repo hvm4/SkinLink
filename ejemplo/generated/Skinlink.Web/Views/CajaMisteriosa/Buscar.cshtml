@@ -1,17 +1,16 @@
 @model CajaBusquedaViewModel
-@using Microsoft.AspNetCore.Hosting
 @using Skinlink.Web.Utils
-@inject IWebHostEnvironment Entorno
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 @{
     ViewData["Title"] = "Cajas misteriosas";
-    var filtrosAbiertos = Model.FiltroAplicado is null;
+    var hayFiltroActivo = Model.FiltroAplicado is not null && Model.FiltroAplicado != "Todas las cajas";
 }
 
 <div class="mb-4 d-flex flex-column flex-md-row align-items-md-end justify-content-md-between gap-3">
     <div>
         <p class="small fw-semibold text-primary mb-1">Apertura de cajas</p>
         <h1 class="h2 mb-1">Cajas misteriosas</h1>
-        <p class="text-body-secondary mb-0">Filtra las cajas activas o por precio de apertura y consulta sus probabilidades antes de abrirlas.</p>
+        <p class="text-body-secondary mb-0">Busca por nombre o filtra por estado y precio de apertura para consultar sus probabilidades.</p>
     </div>
     @if (User.IsInRole(Roles.Usuario))
     {
@@ -23,19 +22,38 @@
 
 <partial name="_MensajesOperacion" />
 
-@* En móvil los filtros se pliegan tras la primera búsqueda; desde md siempre se ven. *@
-<button type="button" class="btn btn-outline-secondary w-100 d-md-none mb-3" data-bs-toggle="collapse" data-bs-target="#filtros-cajas" aria-expanded="@(filtrosAbiertos ? "true" : "false")" aria-controls="filtros-cajas">
+@* Buscador por nombre *@
+<form asp-action="Buscar" method="get" class="card mb-3">
+    <div class="card-body p-3">
+        <label for="p_nombre" class="form-label small text-body-secondary mb-1">Buscar caja por nombre</label>
+        <div class="input-group">
+            <input id="p_nombre" name="p_nombre" value="@Model.Nombre" class="form-control" placeholder="p. ej. Caja Élite, Phoenix, Armería..." />
+            <button type="submit" class="btn btn-primary px-4">Buscar</button>
+            @if (hayFiltroActivo)
+            {
+                <a asp-action="Buscar" class="btn btn-outline-secondary">Limpiar filtros</a>
+            }
+        </div>
+    </div>
+</form>
+
+@* En móvil los filtros se pliegan; desde md siempre se ven. *@
+<button type="button" class="btn btn-outline-secondary w-100 d-md-none mb-3" data-bs-toggle="collapse" data-bs-target="#filtros-cajas" aria-expanded="@(!hayFiltroActivo ? "true" : "false")" aria-controls="filtros-cajas">
     Filtros
 </button>
 
-<div id="filtros-cajas" class="collapse d-md-block @(filtrosAbiertos ? "show" : "")">
+<div id="filtros-cajas" class="collapse d-md-block @(!hayFiltroActivo ? "show" : "")">
     <div class="row g-3 mb-4">
         <div class="col-12 col-md-4">
-            <form asp-action="FiltrarCajasActivas" method="get" class="card h-100">
+            <form asp-action="FiltrarCajasPorEstado" method="get" class="card h-100">
                 <div class="card-body p-3 d-flex flex-column gap-2">
-                    <p class="fw-semibold mb-0">Cajas activas</p>
-                    <p class="small text-body-secondary mb-0">Las cajas que se pueden abrir ahora mismo.</p>
-                    <button type="submit" class="btn btn-primary mt-auto">Ver cajas activas</button>
+                    <label for="p_activa" class="form-label mb-0">Estado</label>
+                    <select id="p_activa" name="p_activa" class="form-select">
+                        <option value="" selected="@(Model.Activa is null)">Todas las cajas</option>
+                        <option value="true" selected="@(Model.Activa == true)">Activas (disponibles)</option>
+                        <option value="false" selected="@(Model.Activa == false)">No disponibles</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-secondary mt-auto">Filtrar por estado</button>
                 </div>
             </form>
         </div>
@@ -66,7 +84,14 @@
 
 @if (Model.FiltroAplicado is not null)
 {
-    <h2 class="h5 mb-3">@Model.FiltroAplicado <span class="text-body-secondary">(<span class="cifra">@Model.Resultados.Count</span> resultados)</span></h2>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="h5 mb-0">@Model.FiltroAplicado <span class="text-body-secondary">(<span class="cifra">@Model.Resultados.Count</span> resultados)</span></h2>
+        @if (hayFiltroActivo)
+        {
+            <a asp-action="Buscar" class="btn btn-outline-secondary btn-sm">Ver todas las cajas</a>
+        }
+    </div>
+
     @if (Model.Resultados.Count == 0)
     {
         <div class="alert alert-info">No hay cajas que cumplan el filtro.</div>
@@ -78,9 +103,9 @@
             {
                 var recompensas = Model.Recompensas.GetValueOrDefault(caja.Id);
                 <div class="col">
-                    <article class="card h-100 overflow-hidden">
+                    <article class="card card-clickable h-100 overflow-hidden position-relative">
                         <div class="ratio ratio-4x3 bg-body-tertiary">
-                            <img src="@Url.Content("~/" + ImagenesDominio.Caja(Entorno, caja.Nombre))" alt="@caja.Nombre" class="object-fit-cover" loading="lazy" />
+                            <img src="@Url.Content("~/" + ImagenesDominio.Caja(Env, caja.Nombre))" alt="@caja.Nombre" class="object-fit-cover" loading="lazy" />
                         </div>
                         <div class="card-body p-3 p-md-4 d-flex flex-column">
                             <div class="d-flex flex-wrap gap-2 mb-2">
@@ -102,7 +127,7 @@
                             <p class="small text-body-secondary mb-0">Precio de apertura</p>
                             <p class="cifra fs-4 fw-bold text-body-emphasis mb-3">@TextosDominio.Precio(caja.PrecioAperturaValor, caja.PrecioAperturaDivisa)</p>
                             <div class="d-grid mt-auto">
-                                <a asp-action="Abrir" asp-route-id="@caja.Id" class="btn btn-outline-secondary">Ver probabilidades y abrir</a>
+                                <a asp-action="Abrir" asp-route-id="@caja.Id" class="btn btn-outline-secondary stretched-link">Ver probabilidades y abrir</a>
                             </div>
                         </div>
                     </article>

@@ -12,7 +12,46 @@ public partial class CajaMisteriosaController
 {
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult Buscar() => View("Buscar", new CajaBusquedaViewModel());
+    public async Task<IActionResult> Buscar(string? p_nombre = null)
+    {
+        var model = new CajaBusquedaViewModel();
+        var todas = await _cajaMisteriosaService.ReadAllAsync();
+
+        if (!string.IsNullOrWhiteSpace(p_nombre))
+        {
+            var termino = p_nombre.Trim();
+            model.Nombre = termino;
+            var filtradas = todas.Where(c =>
+                !string.IsNullOrWhiteSpace(c.Nombre) &&
+                c.Nombre.Contains(termino, StringComparison.OrdinalIgnoreCase));
+            return await MostrarBusquedaCajasAsync(model, $"Nombre: «{termino}»", filtradas);
+        }
+
+        return await MostrarBusquedaCajasAsync(model, "Todas las cajas", todas);
+    }
+
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> FiltrarCajasPorEstado(bool? p_activa = null)
+    {
+        var model = new CajaBusquedaViewModel { Activa = p_activa };
+
+        if (p_activa is null)
+        {
+            var todas = await _cajaMisteriosaService.ReadAllAsync();
+            return await MostrarBusquedaCajasAsync(model, "Todas las cajas", todas);
+        }
+
+        if (p_activa.Value)
+        {
+            var activas = await _cajaMisteriosaService.FiltrarCajasActivasAsync();
+            return await MostrarBusquedaCajasAsync(model, "Cajas activas", activas);
+        }
+
+        var todasCajas = await _cajaMisteriosaService.ReadAllAsync();
+        var inactivas = todasCajas.Where(c => !c.Activa);
+        return await MostrarBusquedaCajasAsync(model, "Cajas no disponibles", inactivas);
+    }
 
     [HttpGet]
     [AllowAnonymous]

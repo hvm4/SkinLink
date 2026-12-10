@@ -297,6 +297,7 @@ public partial class VentaController : Controller
         var result = await service.FiltrarVentasPorEstadoAsync(p_estado);
 
         model.Buscado = true;
+        ViewData["ImagenesActivos"] = ImagenesDeActivos(result);
         model.Resultados = result
             .OrderByDescending(v => v.FechaPublicacion)
             .Select(VentaAssembler.ToViewModel)
@@ -340,6 +341,7 @@ public partial class VentaController : Controller
         var result = await service.FiltrarVentasPorPrecioMaximoAsync(precioMaximo);
 
         model.Buscado = true;
+        ViewData["ImagenesActivos"] = ImagenesDeActivos(result);
         model.Resultados = result
             .OrderBy(v => v.PrecioVenta.Valor)
             .Select(VentaAssembler.ToViewModel)

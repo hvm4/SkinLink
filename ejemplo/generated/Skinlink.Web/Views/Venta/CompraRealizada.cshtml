@@ -1,4 +1,5 @@
 @model Skinlink.Web.ViewModels.CompraRealizadaViewModel
+@using Skinlink.Web.Utils
 @{
     ViewData["Title"] = "Compra realizada";
     var a = Model.Activo;
@@ -7,12 +8,9 @@
 <div class="row justify-content-center">
     <div class="col-12 col-md-9 col-lg-7 col-xl-6">
         <div class="card overflow-hidden">
-            @if (!string.IsNullOrWhiteSpace(a.Imagen))
-            {
-                <div class="ratio ratio-16x9 bg-body-tertiary">
-                    <img src="@Url.Content("~/" + a.Imagen.TrimStart('/'))" alt="@a.Nombre" class="object-fit-cover" />
-                </div>
-            }
+            <div class="ratio ratio-16x9 bg-body-tertiary">
+                <img src="@Url.Content("~/" + ImagenesDominio.Skin(a.Imagen, a.AtributosRareza))" alt="@a.Nombre" class="object-fit-cover" />
+            </div>
             <div class="card-body p-4">
                 <span class="badge text-bg-success mb-3">Compra realizada</span>
                 <h1 class="h3 mb-1">@a.Nombre ya es tuyo</h1>

@@ -1,4 +1,5 @@
 @model ActivoOperacionesViewModel
+@using Skinlink.Web.Utils
 @{
     ViewData["Title"] = "Operaciones de " + Model.Activo.Nombre;
     var a = Model.Activo;
@@ -26,12 +27,9 @@
 <div class="row g-3">
     <div class="col-12 col-md-5 col-lg-4">
         <div class="card overflow-hidden h-100">
-            @if (!string.IsNullOrWhiteSpace(a.Imagen))
-            {
-                <div class="ratio ratio-4x3 bg-body-tertiary">
-                    <img src="@Url.Content("~/" + a.Imagen.TrimStart('/'))" alt="@a.Nombre" class="object-fit-cover" />
-                </div>
-            }
+            <div class="ratio ratio-4x3 bg-body-tertiary">
+                <img src="@Url.Content("~/" + ImagenesDominio.Skin(a.Imagen, a.AtributosRareza))" alt="@a.Nombre" class="object-fit-cover" />
+            </div>
             <div class="card-body p-4">
                 <p class="small text-body-secondary mb-0">Precio estimado</p>
                 <p class="cifra fs-3 fw-bold text-body-emphasis mb-3">@TextosDominio.Precio(a.PrecioEstimadoValor, a.PrecioEstimadoDivisa)</p>

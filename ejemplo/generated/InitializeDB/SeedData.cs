@@ -312,13 +312,27 @@ public static class SeedData
             var xRaptor = await NuevoUsuario("xRaptor", new DateTime(2004, 9, 17), 0, false, false);
             var tramposo = await NuevoUsuario("Tramposo99", new DateTime(2001, 2, 3), 10, false, false);
 
+            // --- Imágenes: wwwroot/img/skins/{nombre-en-slug}.jpg (mismo criterio que ImagenesDominio.Slug en la web) ---
+            static string RutaImagenSkin(string nombre)
+            {
+                var sb = new System.Text.StringBuilder();
+                var separador = false;
+                foreach (var c in nombre.Normalize(System.Text.NormalizationForm.FormD))
+                {
+                    if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+                    if (char.IsAsciiLetterOrDigit(c)) { sb.Append(char.ToLowerInvariant(c)); separador = false; }
+                    else if (!separador && sb.Length > 0) { sb.Append('-'); separador = true; }
+                }
+                return $"img/skins/{sb.ToString().Trim('-')}.jpg";
+            }
+
             // --- Activos en los inventarios ---
             Task<ActivoDigital> NuevoActivo(Usuario dueno, string nombre, string coleccion, double precio,
                 Rareza rareza, Condicion condicion, double floatVal, int patron) =>
                 Paso(u => new ActivoDigitalService(u).NewAsync(
                     nombre, coleccion, Eur(precio),
                     new AtributosSkin { Rareza = rareza, Condicion = condicion, FloatVal = floatVal, Patron = patron },
-                    false, Guid.NewGuid().ToString(), string.Empty, dueno.Inventario.Id));
+                    false, Guid.NewGuid().ToString(), RutaImagenSkin(nombre), dueno.Inventario.Id));
 
             // NovaTrade: vendedor con buena reputación
             var akEmperatriz = await NuevoActivo(novaTrade, "AK-47 | Emperatriz", "Spectrum 2", 101.24, Rareza.Raro, Condicion.DesgasteMinimo, 0.078421, 661);

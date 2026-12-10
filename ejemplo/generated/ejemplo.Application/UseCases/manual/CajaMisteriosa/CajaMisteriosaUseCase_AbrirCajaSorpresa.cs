@@ -30,11 +30,6 @@ public sealed partial class CajaMisteriosaUseCase
             if (!caja.Activa)
                 throw new ModelException("La caja no está disponible.");
 
-            // Las cajas gratuitas solo se abren con la bonificación diaria (una vez al día):
-            // si no, se podrían abrir sin límite y sumar skins y experiencia gratis.
-            if (caja.PrecioApertura is null || caja.PrecioApertura.Valor <= 0)
-                throw new ModelException("Las cajas gratuitas solo se pueden abrir una vez al día, desde la bonificación diaria.");
-
             var usuario = await _unitOfWork.UsuarioRepository.ReadAsync(p_usuario_oid)
                 ?? throw new ModelException("Usuario not found.");
             if (usuario.Estado != EstadoCuenta.Activo)
@@ -119,6 +114,7 @@ public sealed partial class CajaMisteriosaUseCase
                 },
                 EnVenta = false,
                 IdentificadorUnico = Guid.NewGuid().ToString("N"),
+                Imagen = activoBase.Imagen,
                 Inventario = inventario
             };
             await _unitOfWork.ActivoDigitalRepository.SaveAsync(result);

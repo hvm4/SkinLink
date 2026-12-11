@@ -1,60 +1,128 @@
 @model ProponerIntercambioViewModel
 @{
     ViewData["Title"] = "Proponer un intercambio";
+    var puedeEnviar = Model.MisActivos.Count > 0 && Model.ActivosReceptor.Count > 0;
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Proponer un intercambio</h1>
-        <p class="text-body-secondary mb-0">Elige un usuario y marca los activos que ofreces y los que le pides. Solo aparecen activos que no están en venta ni en otro intercambio.</p>
-    </div>
-    <div class="card-body p-4">
-        <partial name="_MensajesOperacion" />
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Intercambios</p>
+    <h1 class="h2 mb-1">Proponer un intercambio</h1>
+    <p class="text-body-secondary mb-0">Elige un usuario y marca los activos que ofreces y los que le pides. Solo aparecen activos que no están en venta ni en otro intercambio.</p>
+</div>
 
-        <form asp-action="Proponer" method="get" class="card card-body mb-4">
-            <div class="row g-2 align-items-end">
-                <div class="col-sm-8">
-                    <label for="receptorId" class="form-label">Usuario con quien intercambiar</label>
-                    <select id="receptorId" name="receptorId" class="form-select" asp-items="Model.Receptores" required>
-                        <option value="">Selecciona un usuario…</option>
-                    </select>
-                </div>
-                <div class="col-sm-4">
-                    <button type="submit" class="btn btn-outline-primary w-100">Ver sus activos</button>
-                </div>
+<partial name="_MensajesOperacion" />
+
+@* Paso 1: con quién *@
+<section class="card mb-3" aria-labelledby="proponer-paso1">
+    <div class="card-body p-4">
+        <h2 id="proponer-paso1" class="h5 mb-3"><span class="text-primary cifra">1</span> · ¿Con quién quieres intercambiar?</h2>
+        <form asp-action="Proponer" method="get" id="form-receptor" class="row g-2 align-items-end">
+            <div class="col-12 col-sm">
+                <label for="receptorId" class="form-label">Usuario con quien intercambiar</label>
+                <select id="receptorId" name="receptorId" class="form-select" asp-items="Model.Receptores" required>
+                    <option value="">Selecciona un usuario…</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-auto d-grid">
+                <button type="submit" class="btn btn-outline-secondary">Ver sus activos</button>
             </div>
         </form>
+    </div>
+</section>
 
-        @if (Model.ReceptorId is int receptorId && Model.ReceptorNombre is not null)
-        {
-            <form asp-action="IniciarIntercambio" method="post">
-                <input type="hidden" name="p_receptor_oid" value="@receptorId" />
+@if (Model.ReceptorId is int receptorId && Model.ReceptorNombre is not null)
+{
+    <form asp-action="IniciarIntercambio" method="post" id="form-intercambio">
+        <input type="hidden" name="p_receptor_oid" value="@receptorId" />
 
-                <div class="row g-4">
-                    <div class="col-lg-6">
-                        <h2 class="h5">Ofreces</h2>
+        @* Paso 2: qué activos *@
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-lg-6">
+                <section class="card h-100" aria-labelledby="proponer-ofreces">
+                    <div class="card-body p-3 p-md-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+                            <h2 id="proponer-ofreces" class="h5 mb-0"><span class="text-primary cifra">2</span> · Ofreces</h2>
+                            <span class="small text-body-secondary" data-resumen="p_activosOfrecidos_oids">0 seleccionados</span>
+                        </div>
                         <partial name="_SeleccionActivos" model="@(("p_activosOfrecidos_oids", Model.MisActivos, "No tienes activos disponibles para intercambiar (los que están en venta o en otro intercambio no cuentan)."))" />
                     </div>
-                    <div class="col-lg-6">
-                        <h2 class="h5">Pides a @Model.ReceptorNombre</h2>
+                </section>
+            </div>
+            <div class="col-12 col-lg-6">
+                <section class="card h-100" aria-labelledby="proponer-pides">
+                    <div class="card-body p-3 p-md-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+                            <h2 id="proponer-pides" class="h5 mb-0"><span class="text-primary cifra">3</span> · Pides a @Model.ReceptorNombre</h2>
+                            <span class="small text-body-secondary" data-resumen="p_activosSolicitados_oids">0 seleccionados</span>
+                        </div>
                         <partial name="_SeleccionActivos" model="@(("p_activosSolicitados_oids", Model.ActivosReceptor, "Este usuario no tiene activos disponibles para intercambiar."))" />
                     </div>
-                </div>
+                </section>
+            </div>
+        </div>
 
-                <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary" disabled="@(Model.MisActivos.Count == 0 || Model.ActivosReceptor.Count == 0)">Enviar propuesta</button>
-                    <a asp-action="MisIntercambios" class="btn btn-outline-secondary">Volver a mis intercambios</a>
+        @* Resumen y envío *@
+        <section class="card" aria-label="Resumen de la propuesta">
+            <div class="card-body p-3 p-md-4">
+                <div class="row g-3 align-items-center">
+                    <div class="col-12 col-md">
+                        <div class="row row-cols-2 g-2">
+                            <div class="col">
+                                <p class="small text-body-secondary mb-0">Valor que ofreces</p>
+                                <p class="cifra fs-5 fw-bold text-body-emphasis mb-0" data-total="p_activosOfrecidos_oids">0,00 €</p>
+                            </div>
+                            <div class="col">
+                                <p class="small text-body-secondary mb-0">Valor que pides</p>
+                                <p class="cifra fs-5 fw-bold text-body-emphasis mb-0" data-total="p_activosSolicitados_oids">0,00 €</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-auto">
+                        <div class="d-grid d-sm-flex gap-2">
+                            <button type="submit" class="btn btn-primary" disabled="@(!puedeEnviar)">Enviar propuesta</button>
+                            <a asp-action="MisIntercambios" class="btn btn-outline-secondary">Volver a mis intercambios</a>
+                        </div>
+                    </div>
                 </div>
-                <p class="small text-body-secondary mt-2">Hay que marcar al menos un activo en cada lado. Mientras la propuesta esté pendiente, esos activos no se pueden vender ni ofrecer en otro intercambio.</p>
-            </form>
-        }
-    </div>
-</div>
+                <p class="small text-body-secondary mt-3 mb-0">Hay que marcar al menos un activo en cada lado. Mientras la propuesta esté pendiente, esos activos no se pueden vender ni ofrecer en otro intercambio.</p>
+            </div>
+        </section>
+    </form>
+}
 
 @section Scripts {
     <script>
-        // Validación en el cliente: al menos un activo marcado en cada lado (el servidor lo vuelve a comprobar).
-        document.querySelectorAll('form[action$="IniciarIntercambio"]').forEach(function (form) {
+        (function () {
+            // Al elegir otro usuario se cargan sus activos directamente (el botón sigue sirviendo sin JavaScript).
+            var receptor = document.getElementById('receptorId');
+            if (receptor) {
+                receptor.addEventListener('change', function () {
+                    if (receptor.value) document.getElementById('form-receptor').submit();
+                });
+            }
+
+            var form = document.getElementById('form-intercambio');
+            if (!form) return;
+
+            var euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+            var lados = ['p_activosOfrecidos_oids', 'p_activosSolicitados_oids'];
+
+            function actualizar() {
+                lados.forEach(function (lado) {
+                    var marcados = form.querySelectorAll('input[name="' + lado + '"]:checked');
+                    var total = 0;
+                    marcados.forEach(function (c) { total += parseFloat(c.dataset.precio) || 0; });
+                    var resumen = form.querySelector('[data-resumen="' + lado + '"]');
+                    var importe = form.querySelector('[data-total="' + lado + '"]');
+                    if (resumen) resumen.textContent = marcados.length + (marcados.length === 1 ? ' seleccionado' : ' seleccionados');
+                    if (importe) importe.textContent = euros.format(total);
+                });
+            }
+
+            form.addEventListener('change', actualizar);
+            actualizar();
+
+            // Validación en el cliente: al menos un activo marcado en cada lado (el servidor lo vuelve a comprobar).
             form.addEventListener('submit', function (e) {
                 var ofrecidos = form.querySelectorAll('input[name="p_activosOfrecidos_oids"]:checked').length;
                 var pedidos = form.querySelectorAll('input[name="p_activosSolicitados_oids"]:checked').length;
@@ -63,6 +131,6 @@
                     alert('Marca al menos un activo que ofreces y uno que pides.');
                 }
             });
-        });
+        })();
     </script>
 }

@@ -91,6 +91,7 @@ public sealed class FavoritoFilaViewModel
     public string Divisa { get; set; } = "EUR";
     public bool EnVenta { get; set; }
     public DateTime FechaMarcado { get; set; }
+    public string? Imagen { get; set; }
 }
 
 public sealed class MisFavoritosViewModel

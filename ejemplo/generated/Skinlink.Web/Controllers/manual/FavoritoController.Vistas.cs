@@ -31,7 +31,8 @@ public partial class FavoritoController
                     Precio = f.ActivoDigital.PrecioEstimado?.Valor ?? 0,
                     Divisa = f.ActivoDigital.PrecioEstimado?.Divisa ?? "EUR",
                     EnVenta = f.ActivoDigital.EnVenta,
-                    FechaMarcado = f.FechaMarcado
+                    FechaMarcado = f.FechaMarcado,
+                    Imagen = f.ActivoDigital.Imagen
                 })
                 .ToList()
         };

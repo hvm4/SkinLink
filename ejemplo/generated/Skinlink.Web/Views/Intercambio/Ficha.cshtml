@@ -1,0 +1,63 @@
+@model Skinlink.Web.ViewModels.IntercambioViewModel
+@{
+    ViewData["Title"] = "Intercambio #" + Model.Id;
+    var esAdmin = User.EsAdministrador();
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8 col-xl-7">
+        <div class="mb-4">
+            <p class="small fw-semibold text-primary mb-1">@(esAdmin ? "Administración" : "Mis intercambios")</p>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <h1 class="h2 mb-0">Intercambio <span class="cifra text-body-secondary">#@Model.Id</span></h1>
+                <span class="badge @TextosDominio.ClaseEstadoIntercambio(Model.Estado)">@TextosDominio.EstadoIntercambio(Model.Estado)</span>
+            </div>
+            <p class="text-body-secondary mb-0">Creado el @Model.FechaCreacion.ToString("dd/MM/yyyy").</p>
+        </div>
+
+        <partial name="_MensajesOperacion" />
+
+        <div class="card mb-3">
+            <div class="card-body p-4">
+                <div class="row g-2 align-items-stretch text-center">
+                    <div class="col-12 col-sm">
+                        <div class="border rounded-3 bg-body-tertiary p-3 h-100">
+                            <p class="small text-body-secondary mb-1">Proponente</p>
+                            <p class="fs-5 fw-semibold text-body-emphasis text-break mb-0">@(Model.ProponenteLabel ?? "—")</p>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-auto d-flex align-items-center justify-content-center text-body-secondary fs-5" aria-hidden="true">
+                        <span class="d-sm-none">⇅</span><span class="d-none d-sm-inline">⇄</span>
+                    </div>
+                    <div class="col-12 col-sm">
+                        <div class="border rounded-3 bg-body-tertiary p-3 h-100">
+                            <p class="small text-body-secondary mb-1">Receptor</p>
+                            <p class="fs-5 fw-semibold text-body-emphasis text-break mb-0">@(Model.ReceptorLabel ?? "—")</p>
+                        </div>
+                    </div>
+                </div>
+
+                <dl class="row small mt-4 mb-0">
+                    <dt class="col-5 col-sm-4 fw-normal text-body-secondary">Estado</dt>
+                    <dd class="col-7 col-sm-8">@TextosDominio.EstadoIntercambio(Model.Estado)</dd>
+                    <dt class="col-5 col-sm-4 fw-normal text-body-secondary">Fecha de creación</dt>
+                    <dd class="col-7 col-sm-8">@Model.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</dd>
+                    <dt class="col-5 col-sm-4 fw-normal text-body-secondary">Id</dt>
+                    <dd class="col-7 col-sm-8 cifra mb-0">@Model.Id</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="d-grid d-sm-flex gap-2">
+            @if (esAdmin)
+            {
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Editar</a>
+                <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+            }
+            else
+            {
+                <a asp-action="MisIntercambios" class="btn btn-outline-secondary">Volver a mis intercambios</a>
+            }
+        </div>
+    </div>
+</div>

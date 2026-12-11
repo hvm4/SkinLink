@@ -42,7 +42,11 @@ public partial class IntercambioController : Controller
             return RedirectToAction(nameof(MisIntercambios));
 
         var entities = await _intercambioService.ReadAllAsync();
-        return View(entities.Select(IntercambioAssembler.ToViewModel).ToList());
+        // Vista manual (Listado) en lugar de la generada Index, que HariaWeb sobrescribe.
+        return View("Listado", entities
+            .OrderByDescending(item => item.FechaCreacion)
+            .Select(IntercambioAssembler.ToViewModel)
+            .ToList());
     /*PROTECTED REGION END*/
     }
 
@@ -51,11 +55,17 @@ public partial class IntercambioController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Details(int id)
     {
-    /*PROTECTED REGION ID(IntercambioController_Details_GET_body) START*/
+    /*PROTECTED REGION ID(IntercambioController_Details_GET_body) ENABLED START*/
 
         var entity = await _intercambioService.ReadOIDAsync(id);
         if (entity is null) return NotFound();
-        return View(IntercambioAssembler.ToViewModel(entity));
+        var model = IntercambioAssembler.ToViewModel(entity);
+        // Solo lo ven sus participantes y el administrador.
+        var yo = Skinlink.Web.Utils.Security.UsuarioClaimsExtensions.GetUsuarioId(User);
+        if (!Skinlink.Web.Utils.Security.UsuarioClaimsExtensions.EsAdministrador(User)
+            && yo != model.ProponenteId && yo != model.ReceptorId)
+            return Forbid();
+        return View("Ficha", model);
     /*PROTECTED REGION END*/
     }
 
@@ -65,12 +75,12 @@ public partial class IntercambioController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Create()
     {
-    /*PROTECTED REGION ID(IntercambioController_Create_GET_body) START*/
+    /*PROTECTED REGION ID(IntercambioController_Create_GET_body) ENABLED START*/
 
         var model = new Skinlink.Web.ViewModels.IntercambioViewModel();
 
         await LoadFormOptionsAsync(model);
-        return View(model);
+        return View("Alta", model);
     /*PROTECTED REGION END*/
     }
 
@@ -81,7 +91,7 @@ public partial class IntercambioController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Create(Skinlink.Web.ViewModels.IntercambioViewModel model)
     {
-    /*PROTECTED REGION ID(IntercambioController_Create_POST_body) START*/
+    /*PROTECTED REGION ID(IntercambioController_Create_POST_body) ENABLED START*/
 
 
         await using var unitOfWork = _formUnitOfWorkFactory.Create();
@@ -104,7 +114,7 @@ public partial class IntercambioController : Controller
 
 
 
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid) return View("Alta", model);
 
 
         try
@@ -127,7 +137,7 @@ public partial class IntercambioController : Controller
             if (error is OperationCanceledException) throw;
             _logger.LogError(error, "Could not save the record and its lines.");
             ModelState.AddModelError(string.Empty, "No se han podido guardar el registro y sus líneas.");
-            return View(model);
+            return View("Alta", model);
         }
 
 
@@ -141,13 +151,13 @@ public partial class IntercambioController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id)
     {
-    /*PROTECTED REGION ID(IntercambioController_Edit_GET_body) START*/
+    /*PROTECTED REGION ID(IntercambioController_Edit_GET_body) ENABLED START*/
 
         var entity = await _intercambioService.ReadOIDAsync(id);
         if (entity is null) return NotFound();
         var model = IntercambioAssembler.ToViewModel(entity);
         await LoadFormOptionsAsync(model);
-        return View(model);
+        return View("Edicion", model);
     /*PROTECTED REGION END*/
     }
 
@@ -158,7 +168,7 @@ public partial class IntercambioController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Edit(int id, Skinlink.Web.ViewModels.IntercambioViewModel model)
     {
-    /*PROTECTED REGION ID(IntercambioController_Edit_POST_body) START*/
+    /*PROTECTED REGION ID(IntercambioController_Edit_POST_body) ENABLED START*/
 
 
         await using var unitOfWork = _formUnitOfWorkFactory.Create();
@@ -182,7 +192,7 @@ public partial class IntercambioController : Controller
 
 
 
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid) return View("Edicion", model);
 
 
         try
@@ -205,7 +215,7 @@ public partial class IntercambioController : Controller
             if (error is OperationCanceledException) throw;
             _logger.LogError(error, "Could not save the record and its lines.");
             ModelState.AddModelError(string.Empty, "No se han podido guardar el registro y sus líneas.");
-            return View(model);
+            return View("Edicion", model);
         }
 
 
@@ -219,11 +229,11 @@ public partial class IntercambioController : Controller
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Delete(int id)
     {
-    /*PROTECTED REGION ID(IntercambioController_Delete_GET_body) START*/
+    /*PROTECTED REGION ID(IntercambioController_Delete_GET_body) ENABLED START*/
 
         var entity = await _intercambioService.ReadOIDAsync(id);
         if (entity is null) return NotFound();
-        return View(IntercambioAssembler.ToViewModel(entity));
+        return View("Baja", IntercambioAssembler.ToViewModel(entity));
     /*PROTECTED REGION END*/
     }
 
@@ -237,7 +247,7 @@ public partial class IntercambioController : Controller
     {
     /*PROTECTED REGION ID(IntercambioController_DeleteConfirmed_POST_body) ENABLED START*/
 
-        if (!ModelState.IsValid) return View("Delete", new Skinlink.Web.ViewModels.IntercambioViewModel());
+        if (!ModelState.IsValid) return View("Baja", new Skinlink.Web.ViewModels.IntercambioViewModel());
         try
         {
             await _intercambioService.DestroyAsync(id);

@@ -1,0 +1,31 @@
+@model Skinlink.Web.ViewModels.IntercambioViewModel
+@{
+    ViewData["Title"] = "Editar intercambio";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8 col-xl-7">
+        <div class="mb-4">
+            <p class="small fw-semibold text-primary mb-1">Administración</p>
+            <h1 class="h2 mb-1">Editar intercambio <span class="cifra text-body-secondary">#@Model.Id</span></h1>
+            <p class="text-body-secondary mb-0">Corrige los participantes, el estado o la fecha del intercambio.</p>
+        </div>
+
+        <div class="card">
+            <form asp-action="Edit" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div class="card-body p-4">
+                    <partial name="_CamposIntercambio" model="Model" />
+                </div>
+                <div class="card-footer bg-body p-4 d-grid d-sm-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

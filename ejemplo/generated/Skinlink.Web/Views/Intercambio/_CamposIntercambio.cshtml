@@ -1,0 +1,42 @@
+@model Skinlink.Web.ViewModels.IntercambioViewModel
+
+@if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+{
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4"></div>
+}
+
+<fieldset class="mb-4">
+    <legend class="h6 text-body-secondary mb-3">Participantes</legend>
+    <div class="row g-3">
+        <div class="col-12 col-sm-6">
+            <label asp-for="ProponenteId" class="form-label">Proponente</label>
+            <select asp-for="ProponenteId" asp-items="Model.ProponenteOptions" class="form-select">
+                <option value="">Selecciona un usuario…</option>
+            </select>
+            <span asp-validation-for="ProponenteId" class="text-danger"></span>
+        </div>
+        <div class="col-12 col-sm-6">
+            <label asp-for="ReceptorId" class="form-label">Receptor</label>
+            <select asp-for="ReceptorId" asp-items="Model.ReceptorOptions" class="form-select">
+                <option value="">Selecciona un usuario…</option>
+            </select>
+            <span asp-validation-for="ReceptorId" class="text-danger"></span>
+        </div>
+    </div>
+</fieldset>
+
+<fieldset>
+    <legend class="h6 text-body-secondary mb-3">Estado</legend>
+    <div class="row g-3">
+        <div class="col-12 col-sm-6">
+            <label asp-for="Estado" class="form-label">Estado del intercambio</label>
+            <select asp-for="Estado" asp-items="Html.GetEnumSelectList<ejemplo.Domain.Enums.EstadoIntercambio>()" class="form-select"></select>
+            <span asp-validation-for="Estado" class="text-danger"></span>
+        </div>
+        <div class="col-12 col-sm-6">
+            <label asp-for="FechaCreacion" class="form-label">Fecha de creación</label>
+            <input asp-for="FechaCreacion" type="date" class="form-control" />
+            <span asp-validation-for="FechaCreacion" class="text-danger"></span>
+        </div>
+    </div>
+</fieldset>

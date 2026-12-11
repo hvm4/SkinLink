@@ -1,0 +1,38 @@
+@model Skinlink.Web.ViewModels.IntercambioViewModel
+@{
+    ViewData["Title"] = "Eliminar intercambio";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8 col-xl-7">
+        <div class="mb-4">
+            <p class="small fw-semibold text-primary mb-1">Administración</p>
+            <h1 class="h2 mb-1">Eliminar intercambio <span class="cifra text-body-secondary">#@Model.Id</span></h1>
+            <p class="text-body-secondary mb-0">Revisa el intercambio antes de eliminarlo.</p>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="alert alert-danger mb-4">Esta acción no se puede deshacer.</div>
+
+                <dl class="row mb-0">
+                    <dt class="col-5 col-sm-4 fw-normal text-body-secondary">Proponente</dt>
+                    <dd class="col-7 col-sm-8 text-break">@(Model.ProponenteLabel ?? "—")</dd>
+                    <dt class="col-5 col-sm-4 fw-normal text-body-secondary">Receptor</dt>
+                    <dd class="col-7 col-sm-8 text-break">@(Model.ReceptorLabel ?? "—")</dd>
+                    <dt class="col-5 col-sm-4 fw-normal text-body-secondary">Estado</dt>
+                    <dd class="col-7 col-sm-8"><span class="badge @TextosDominio.ClaseEstadoIntercambio(Model.Estado)">@TextosDominio.EstadoIntercambio(Model.Estado)</span></dd>
+                    <dt class="col-5 col-sm-4 fw-normal text-body-secondary">Fecha de creación</dt>
+                    <dd class="col-7 col-sm-8 mb-0">@Model.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</dd>
+                </dl>
+            </div>
+            <div class="card-footer bg-body p-4">
+                <form asp-action="Delete" method="post" class="d-grid d-sm-flex gap-2 m-0">
+                    <input type="hidden" asp-for="Id" />
+                    <button type="submit" class="btn btn-danger">Eliminar definitivamente</button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

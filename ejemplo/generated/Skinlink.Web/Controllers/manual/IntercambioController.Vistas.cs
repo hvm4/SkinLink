@@ -156,7 +156,8 @@ public partial class IntercambioController
         Rareza = a.Atributos?.Rareza ?? default,
         Condicion = a.Atributos?.Condicion ?? default,
         Precio = a.PrecioEstimado?.Valor ?? 0,
-        Divisa = a.PrecioEstimado?.Divisa ?? "EUR"
+        Divisa = a.PrecioEstimado?.Divisa ?? "EUR",
+        Imagen = a.Imagen
     };
 
     private static IntercambioResumenViewModel Resumen(Intercambio i, int yo) => new()

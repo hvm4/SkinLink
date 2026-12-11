@@ -40,6 +40,7 @@ public sealed class ActivoIntercambioViewModel
     public Condicion Condicion { get; set; }
     public double Precio { get; set; }
     public string Divisa { get; set; } = "EUR";
+    public string? Imagen { get; set; }
 }
 
 public sealed class IntercambioResumenViewModel

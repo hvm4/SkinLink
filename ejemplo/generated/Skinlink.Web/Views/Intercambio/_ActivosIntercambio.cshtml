@@ -1,24 +1,55 @@
 @model (string TituloIzquierda, List<ActivoIntercambioViewModel> Izquierda, string TituloDerecha, List<ActivoIntercambioViewModel> Derecha)
+@{
+    var lados = new[] { (Titulo: Model.TituloIzquierda, Activos: Model.Izquierda), (Titulo: Model.TituloDerecha, Activos: Model.Derecha) };
+}
 
-<div class="row g-3">
-    @foreach (var (titulo, activos) in new[] { (Model.TituloIzquierda, Model.Izquierda), (Model.TituloDerecha, Model.Derecha) })
+<div class="row g-2 align-items-stretch">
+    @for (var n = 0; n < lados.Length; n++)
     {
-        <div class="col-md-6">
-            <div class="text-muted small text-uppercase mb-1">@titulo</div>
-            @if (activos.Count == 0)
-            {
-                <div class="text-muted">—</div>
-            }
-            <ul class="list-unstyled mb-0">
-                @foreach (var a in activos)
+        var lado = lados[n];
+        var total = lado.Activos.Sum(a => a.Precio);
+        var divisa = lado.Activos.FirstOrDefault()?.Divisa ?? "EUR";
+
+        @if (n == 1)
+        {
+            <div class="col-12 col-md-auto d-flex align-items-center justify-content-center text-body-secondary fs-5" aria-hidden="true">
+                <span class="d-md-none">⇅</span><span class="d-none d-md-inline">⇄</span>
+            </div>
+        }
+
+        <div class="col-12 col-md">
+            <div class="border rounded-3 bg-body-tertiary p-3 h-100">
+                <div class="d-flex justify-content-between align-items-baseline gap-2 mb-2">
+                    <span class="small fw-semibold text-uppercase text-body-secondary">@lado.Titulo</span>
+                    @if (lado.Activos.Count > 0)
+                    {
+                        <span class="cifra small text-body-emphasis">@TextosDominio.Precio(total, divisa)</span>
+                    }
+                </div>
+                @if (lado.Activos.Count == 0)
                 {
-                    <li class="mb-1">
-                        <span class="badge @TextosDominio.ClaseRareza(a.Rareza)">@TextosDominio.Rareza(a.Rareza)</span>
-                        @a.Nombre
-                        <span class="text-muted small">· @TextosDominio.Condicion(a.Condicion) · @TextosDominio.Precio(a.Precio, a.Divisa)</span>
-                    </li>
+                    <p class="small text-body-secondary mb-0">Ningún activo</p>
                 }
-            </ul>
+                else
+                {
+                    <ul class="list-unstyled d-grid gap-2 mb-0">
+                        @foreach (var a in lado.Activos)
+                        {
+                            <li class="d-flex align-items-center gap-2">
+                                <img src="@Url.Content("~/" + ImagenesDominio.Skin(a.Imagen, a.Rareza))" alt="" width="48" height="48" class="rounded object-fit-cover flex-shrink-0" loading="lazy" />
+                                <div class="flex-grow-1">
+                                    <div class="small fw-semibold text-body-emphasis text-break">@a.Nombre</div>
+                                    <div class="d-flex flex-wrap align-items-center gap-1 small text-body-secondary">
+                                        <span class="badge @TextosDominio.ClaseRareza(a.Rareza)">@TextosDominio.Rareza(a.Rareza)</span>
+                                        <span>@TextosDominio.Condicion(a.Condicion)</span>
+                                    </div>
+                                </div>
+                                <span class="cifra small text-nowrap">@TextosDominio.Precio(a.Precio, a.Divisa)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
         </div>
     }
 </div>

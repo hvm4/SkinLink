@@ -59,7 +59,7 @@ public partial class UsuarioController : Controller
         if (!User.PuedeAccederAUsuario(id)) return Forbid();
         var entity = await _usuarioService.ReadOIDAsync(id);
         if (entity is null) return NotFound();
-        return View("Perfil", ConstruirPerfil(entity));
+        return View("Perfil", await ConstruirPerfilAsync(entity));
     /*PROTECTED REGION END*/
     }
 

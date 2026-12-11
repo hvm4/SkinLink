@@ -62,6 +62,21 @@ public partial class UsuarioController
         });
     }
 
+    private async Task<UsuarioPerfilViewModel> ConstruirPerfilAsync(Usuario entity)
+    {
+        var perfil = ConstruirPerfil(entity);
+        if (entity.Inventario is null) return perfil;
+
+        await using var unitOfWork = _formUnitOfWorkFactory.Create();
+        var activos = (await unitOfWork.ActivoDigitalRepository.ReadAllAsync())
+            .Where(activo => activo.Inventario?.Id == entity.Inventario.Id)
+            .OrderByDescending(activo => activo.PrecioEstimado?.Valor ?? 0)
+            .ToList();
+        perfil.Activos = activos.Select(ActivoDigitalAssembler.ToViewModel).ToList();
+        perfil.ValorInventario = activos.Sum(activo => activo.PrecioEstimado?.Valor ?? 0);
+        return perfil;
+    }
+
     private UsuarioPerfilViewModel ConstruirPerfil(Usuario entity) => new()
     {
         Usuario = UsuarioAssembler.ToViewModel(entity),

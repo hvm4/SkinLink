@@ -3,23 +3,30 @@
     ViewData["Title"] = "Crear usuario";
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Crear usuario</h1>
-        <p class="text-body-secondary mb-0">Alta de una cuenta de usuario. Se le crean un monedero y un inventario vacíos; podrá iniciar sesión con su correo.</p>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8 col-xl-7">
+        <div class="mb-4">
+            <p class="small fw-semibold text-primary mb-1">Administración</p>
+            <h1 class="h2 mb-1">Crear usuario</h1>
+            <p class="text-body-secondary mb-0">Alta de una cuenta de usuario. Se le crean un monedero y un inventario vacíos; podrá iniciar sesión con su correo.</p>
+        </div>
+
+        <div class="card">
+            <form asp-action="Create" method="post">
+                <div class="card-body p-4">
+                    @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                    {
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4"></div>
+                    }
+                    <partial name="_CamposCuenta" model="Model" />
+                </div>
+                <div class="card-footer bg-body p-4 d-grid d-sm-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Crear usuario</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Volver a usuarios</a>
+                </div>
+            </form>
+        </div>
     </div>
-    <form asp-action="Create" method="post">
-        <div class="card-body p-4">
-            <div asp-validation-summary="All" class="text-danger mb-3"></div>
-            <div style="max-width: 32rem">
-                <partial name="_CamposCuenta" model="Model" />
-            </div>
-        </div>
-        <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-            <button type="submit" class="btn btn-primary">Crear</button>
-            <a asp-action="Index" class="btn btn-outline-secondary">Volver a usuarios</a>
-        </div>
-    </form>
 </div>
 
 @section Scripts {

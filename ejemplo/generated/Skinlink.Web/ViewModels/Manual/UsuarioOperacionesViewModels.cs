@@ -15,6 +15,16 @@ public sealed class UsuarioPerfilViewModel
     public bool InventarioPublico { get; set; }
     public bool EsMiPerfil { get; set; }
     public bool YaReclamadoHoy { get; set; }
+
+    // Activos del inventario, de más a menos valiosos (la vista enseña los primeros).
+    public List<ActivoDigitalViewModel> Activos { get; set; } = new();
+    public double ValorInventario { get; set; }
+
+    // Regla de UsuarioService.SumarExperienciaAsync: nivel = experiencia / 100 + 1.
+    public const int ExperienciaPorNivel = 100;
+    public int ExperienciaSiguienteNivel => Usuario.Nivel * ExperienciaPorNivel;
+    public int PorcentajeNivel =>
+        Math.Clamp((Usuario.Experiencia - (Usuario.Nivel - 1) * ExperienciaPorNivel) * 100 / ExperienciaPorNivel, 0, 100);
 }
 
 public sealed class UsuarioFiltroEstadoViewModel

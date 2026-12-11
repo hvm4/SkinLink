@@ -1,123 +1,310 @@
 @model Skinlink.Web.ViewModels.UsuarioPerfilViewModel
 @{
     var u = Model.Usuario;
-    ViewData["Title"] = Model.EsMiPerfil ? "Mi perfil" : "Usuario " + u.NombreUsuario;
+    ViewData["Title"] = Model.EsMiPerfil ? "Perfil e inventario" : "Usuario " + u.NombreUsuario;
     var esAdminActual = User.EsAdministrador();
+    var divisaInventario = Model.Activos.FirstOrDefault()?.PrecioEstimadoDivisa ?? Model.Divisa;
+    var activosVisibles = Model.Activos.Take(6).ToList();
+    var inicial = string.IsNullOrEmpty(u.NombreUsuario) ? "?" : u.NombreUsuario[..1].ToUpperInvariant();
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">@(Model.EsMiPerfil ? "Mi perfil" : "Usuario") · @u.NombreUsuario</h1>
-        <p class="text-body-secondary mb-0">@(Model.EsMiPerfil ? "Tus datos de cuenta, tu monedero, tu inventario y tus operaciones." : "Datos de la cuenta y operaciones disponibles sobre ella.")</p>
-    </div>
-    <div class="card-body p-4">
-        <partial name="_MensajesOperacion" />
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">@(Model.EsMiPerfil ? "Mi cuenta" : "Administración")</p>
+    <h1 class="h2 mb-1">@(Model.EsMiPerfil ? "Perfil e inventario" : "Usuario · " + u.NombreUsuario)</h1>
+    <p class="text-body-secondary mb-0">@(Model.EsMiPerfil ? "Tus datos de cuenta, tu monedero, tu inventario y tus operaciones." : "Datos de la cuenta y operaciones disponibles sobre ella.")</p>
+</div>
 
-        <dl class="row mb-0">
-            <dt class="col-sm-3">Id de usuario</dt><dd class="col-sm-9">@u.Id</dd>
-            <dt class="col-sm-3">Tipo de cuenta</dt>
-            <dd class="col-sm-9">
-                @if (Model.EsAdministrador)
+<partial name="_MensajesOperacion" />
+
+<div class="row g-3 mb-4">
+    @* Columna de la cuenta: identidad, nivel y datos *@
+    <div class="col-12 col-lg-4">
+        <section class="card h-100" aria-labelledby="perfil-nombre">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <span class="d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary border border-primary-subtle fw-bold fs-4"
+                          style="width: 3.5rem; height: 3.5rem;" aria-hidden="true">@inicial</span>
+                    <div>
+                        <h2 id="perfil-nombre" class="h4 mb-1 text-break">@u.NombreUsuario</h2>
+                        <div class="d-flex flex-wrap gap-1">
+                            @if (u.Verificado)
+                            {
+                                <span class="badge text-bg-success">Cuenta verificada</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-secondary">Sin verificar</span>
+                            }
+                            @if (u.Estado != ejemplo.Domain.Enums.EstadoCuenta.Activo)
+                            {
+                                <span class="badge text-bg-danger">@u.Estado</span>
+                            }
+                            @if (Model.EsAdministrador)
+                            {
+                                <span class="badge text-bg-categoria">Administrador</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border rounded-3 bg-body-tertiary p-3 mb-2">
+                    <p class="small text-body-secondary mb-1">Nivel</p>
+                    <p class="cifra fs-3 fw-bold text-body-emphasis mb-2">@u.Nivel</p>
+                    <div class="progress" role="progressbar" style="height: .5rem;"
+                         aria-label="Progreso hacia el nivel @(u.Nivel + 1)" aria-valuenow="@Model.PorcentajeNivel" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: @(Model.PorcentajeNivel)%"></div>
+                    </div>
+                </div>
+                <p class="small text-body-secondary mb-3">
+                    <span class="cifra">@u.Experiencia.ToString("N0") / @Model.ExperienciaSiguienteNivel.ToString("N0") XP</span> — @(Model.PorcentajeNivel)&nbsp;% hacia el nivel @(u.Nivel + 1)
+                </p>
+
+                <p class="small mb-4">
+                    @if (Model.InventarioPublico)
+                    {
+                        <span class="texto-seguro">Inventario público</span>
+                    }
+                    else
+                    {
+                        <span class="texto-seguro">Inventario privado</span>
+                    }
+                    @if (Model.EsMiPerfil && !esAdminActual && u.InventarioId is not null)
+                    {
+                        <text> · </text><a asp-controller="InventarioPrivado" asp-action="Visibilidad">cambiar visibilidad</a>
+                    }
+                </p>
+
+                <h3 class="h6 text-body-secondary mb-2">Datos de la cuenta</h3>
+                <dl class="row small mb-0">
+                    <dt class="col-5 fw-normal text-body-secondary">Correo</dt>
+                    <dd class="col-7 text-break">@u.Correo</dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Tipo de cuenta</dt>
+                    <dd class="col-7">
+                        @if (Model.EsAdministrador)
+                        {
+                            <text>Administrador (hereda de Usuario) · código de auditor: <span class="cifra">@Model.CodigoAuditor</span></text>
+                        }
+                        else
+                        {
+                            <text>Usuario</text>
+                        }
+                    </dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Estado</dt>
+                    <dd class="col-7">@u.Estado</dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Nacimiento</dt>
+                    <dd class="col-7">@u.FechaNacimiento.ToString("d")</dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Idioma</dt>
+                    <dd class="col-7">@u.Idioma</dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Última recompensa</dt>
+                    <dd class="col-7">@(u.FechaUltimaRecompensa is DateTime ultima ? DateTime.SpecifyKind(ultima, DateTimeKind.Utc).ToLocalTime().ToString("g") : "Nunca")</dd>
+                    <dt class="col-5 fw-normal text-body-secondary">Id de usuario</dt>
+                    <dd class="col-7 cifra mb-0">@u.Id</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-12 col-lg-8">
+        @* Cifras principales *@
+        <div class="row row-cols-1 row-cols-sm-3 g-3 mb-3">
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body p-3">
+                        <p class="small text-body-secondary mb-1">Saldo disponible</p>
+                        <p class="cifra fs-4 fw-bold text-primary mb-0">@TextosDominio.Precio(Model.SaldoDisponible, Model.Divisa)</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-sm">
+                <div class="card h-100">
+                    <div class="card-body p-3">
+                        <p class="small text-body-secondary mb-1">Fondos retenidos</p>
+                        <p class="cifra fs-5 fw-bold text-body-emphasis mb-0">@TextosDominio.Precio(Model.SaldoPendiente, Model.Divisa)</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-sm">
+                <div class="card h-100">
+                    <div class="card-body p-3">
+                        <p class="small text-body-secondary mb-1">Valor del inventario</p>
+                        <p class="cifra fs-5 fw-bold text-success mb-0">@TextosDominio.Precio(Model.ValorInventario, divisaInventario)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* Monedero *@
+        <section class="card mb-3" aria-labelledby="perfil-monedero">
+            <div class="card-body p-4">
+                <h2 id="perfil-monedero" class="h5 mb-3">Monedero</h2>
+                @if (u.MonederoId is int monederoId)
                 {
-                    <text>Administrador (hereda de Usuario) · código de auditor: @Model.CodigoAuditor</text>
+                    <div class="row g-2">
+                        @if (esAdminActual)
+                        {
+                            <div class="col-12 col-sm-auto d-grid">
+                                <a asp-controller="Monedero" asp-action="Details" asp-route-id="@monederoId" class="btn btn-outline-secondary">Ver monedero</a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="col-12 col-sm-auto d-grid">
+                                <a asp-controller="Monedero" asp-action="DepositarFondos" class="btn btn-primary">Depositar fondos</a>
+                            </div>
+                            <div class="col-6 col-sm-auto d-grid">
+                                <a asp-controller="Monedero" asp-action="RetirarSaldoWallet" class="btn btn-outline-secondary">Retirar</a>
+                            </div>
+                            <div class="col-6 col-sm-auto d-grid">
+                                <a asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas" class="btn btn-outline-secondary">Mis movimientos</a>
+                            </div>
+                        }
+                    </div>
+                    <p class="small text-body-secondary mb-0 mt-3">Los retiros están sujetos a la validación de identidad.</p>
                 }
                 else
                 {
-                    <text>Usuario</text>
+                    <p class="text-body-secondary mb-0">Esta cuenta no tiene monedero.</p>
                 }
-            </dd>
-            <dt class="col-sm-3">Correo</dt><dd class="col-sm-9">@u.Correo</dd>
-            <dt class="col-sm-3">Fecha de nacimiento</dt><dd class="col-sm-9">@u.FechaNacimiento.ToString("d")</dd>
-            <dt class="col-sm-3">Estado de la cuenta</dt><dd class="col-sm-9">@u.Estado</dd>
-            <dt class="col-sm-3">Identidad verificada</dt><dd class="col-sm-9">@(u.Verificado ? "Sí" : "No")</dd>
-            <dt class="col-sm-3">Nivel</dt><dd class="col-sm-9">@u.Nivel</dd>
-            <dt class="col-sm-3">Experiencia</dt><dd class="col-sm-9">@u.Experiencia puntos</dd>
-            <dt class="col-sm-3">Última recompensa diaria</dt><dd class="col-sm-9">@(u.FechaUltimaRecompensa is DateTime ultima ? DateTime.SpecifyKind(ultima, DateTimeKind.Utc).ToLocalTime().ToString("g") : "Nunca")</dd>
-            <dt class="col-sm-3">Idioma</dt><dd class="col-sm-9">@u.Idioma</dd>
-            <dt class="col-sm-3">Monedero</dt>
-            <dd class="col-sm-9">
-                Disponible: @Model.SaldoDisponible.ToString("N2") @Model.Divisa · Pendiente: @Model.SaldoPendiente.ToString("N2") @Model.Divisa
-                @if (u.MonederoId is int monederoId)
-                {
-                    if (esAdminActual)
-                    {
-                        <text> · </text><a asp-controller="Monedero" asp-action="Details" asp-route-id="@monederoId">ver monedero</a>
-                    }
-                    else
-                    {
-                        <text> · </text><a asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas">ver mis movimientos</a>
-                        <text> · </text><a asp-controller="Monedero" asp-action="DepositarFondos">depositar</a>
-                    }
-                }
-            </dd>
-            <dt class="col-sm-3">Inventario</dt>
-            <dd class="col-sm-9">
-                @(Model.InventarioPublico ? "Público" : "Privado")
-                @if (u.InventarioId is int inventarioId)
-                {
-                    if (esAdminActual)
-                    {
-                        <text> · </text><a asp-controller="InventarioPrivado" asp-action="Details" asp-route-id="@inventarioId">ver inventario</a>
-                    }
-                    else
-                    {
-                        <text> · </text><a asp-controller="ActivoDigital" asp-action="FiltrarActivosEnVenta" asp-route-p_usuarioId="0" asp-route-p_enVenta="false">ver mis activos</a>
-                        <text> · </text><a asp-controller="InventarioPrivado" asp-action="Visibilidad">cambiar visibilidad</a>
-                    }
-                }
-            </dd>
-        </dl>
+            </div>
+        </section>
 
         @if (Model.EsMiPerfil)
         {
-            <h2 class="h5 border-top pt-4 mt-4">Mis operaciones</h2>
-            <div class="d-flex flex-wrap gap-2 align-items-center">
-                @if (Model.YaReclamadoHoy)
-                {
-                    <span class="text-body-secondary">Ya has reclamado la recompensa diaria de hoy.</span>
-                }
-                else
-                {
-                    <a asp-action="ReclamarRecompensaDiaria" class="btn btn-primary btn-sm">Reclamar recompensa diaria</a>
-                }
-                <a asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas" class="btn btn-outline-secondary btn-sm">Mis movimientos</a>
-            </div>
+            @* Bonificación diaria *@
+            <section class="card" aria-labelledby="perfil-recompensa">
+                <div class="card-body p-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                    <div>
+                        <h2 id="perfil-recompensa" class="h5 mb-1">Bonificación diaria</h2>
+                        <p class="text-body-secondary mb-0">
+                            @(Model.YaReclamadoHoy ? "Ya has reclamado la recompensa diaria de hoy. Vuelve mañana." : "Tienes disponible la caja gratuita de hoy.")
+                        </p>
+                    </div>
+                    @if (!Model.YaReclamadoHoy)
+                    {
+                        <a asp-action="ReclamarRecompensaDiaria" class="btn btn-outline-secondary flex-shrink-0">Reclamar recompensa</a>
+                    }
+                </div>
+            </section>
         }
 
         @if (esAdminActual && !Model.EsMiPerfil)
         {
-            <h2 class="h5 border-top pt-4 mt-4">Operaciones de administración</h2>
-            <div class="d-flex flex-wrap gap-2">
-                <a asp-action="SumarExperiencia" asp-route-id="@u.Id" class="btn btn-outline-primary btn-sm">Sumar experiencia</a>
+            @* Operaciones de administración *@
+            <section class="card" aria-labelledby="perfil-admin">
+                <div class="card-body p-4">
+                    <h2 id="perfil-admin" class="h5 mb-3">Operaciones de administración</h2>
+                    <div class="d-grid d-sm-flex flex-wrap gap-2">
+                        <a asp-action="SumarExperiencia" asp-route-id="@u.Id" class="btn btn-outline-secondary">Sumar experiencia</a>
 
-                @if (!u.Verificado && u.Estado == ejemplo.Domain.Enums.EstadoCuenta.Activo)
-                {
-                    <form asp-action="VerificarUsuario" method="post" class="m-0">
-                        <input type="hidden" name="p_oid" value="@u.Id" />
-                        <button type="submit" class="btn btn-outline-success btn-sm">Verificar identidad</button>
-                    </form>
-                }
+                        @if (!u.Verificado && u.Estado == ejemplo.Domain.Enums.EstadoCuenta.Activo)
+                        {
+                            <form asp-action="VerificarUsuario" method="post" class="d-grid m-0">
+                                <input type="hidden" name="p_oid" value="@u.Id" />
+                                <button type="submit" class="btn btn-outline-secondary">Verificar identidad</button>
+                            </form>
+                        }
 
-                @if (!Model.EsAdministrador && u.Estado == ejemplo.Domain.Enums.EstadoCuenta.Activo)
-                {
-                    <form asp-action="SuspenderCuentaUsuario" method="post" class="m-0" onsubmit="return confirm('¿Suspender esta cuenta?');">
-                        <input type="hidden" name="p_oid" value="@u.Id" />
-                        <button type="submit" class="btn btn-outline-danger btn-sm">Suspender cuenta</button>
-                    </form>
-                }
+                        @if (!Model.EsAdministrador)
+                        {
+                            <a asp-controller="Administrador" asp-action="ActualizarEstadoKYC" asp-route-usuarioId="@u.Id" class="btn btn-outline-secondary">Actualizar estado KYC</a>
+                        }
 
-                @if (!Model.EsAdministrador)
-                {
-                    <a asp-controller="Administrador" asp-action="ActualizarEstadoKYC" asp-route-usuarioId="@u.Id" class="btn btn-outline-secondary btn-sm">Actualizar estado KYC</a>
-                }
-            </div>
+                        @if (!Model.EsAdministrador && u.Estado == ejemplo.Domain.Enums.EstadoCuenta.Activo)
+                        {
+                            <form asp-action="SuspenderCuentaUsuario" method="post" class="d-grid m-0" onsubmit="return confirm('¿Suspender esta cuenta?');">
+                                <input type="hidden" name="p_oid" value="@u.Id" />
+                                <button type="submit" class="btn btn-outline-danger">Suspender cuenta</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </section>
         }
     </div>
-    @if (esAdminActual)
+</div>
+
+@* Inventario *@
+<section class="mb-4" aria-labelledby="perfil-inventario">
+    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+        <h2 id="perfil-inventario" class="h4 mb-0">Inventario @(Model.InventarioPublico ? "público" : "privado")</h2>
+        @if (u.InventarioId is int inventarioId)
+        {
+            <p class="small mb-0">
+                <span class="text-body-secondary">@Model.Activos.Count @(Model.Activos.Count == 1 ? "artículo" : "artículos")</span>
+                @if (esAdminActual)
+                {
+                    <text> · </text><a asp-controller="InventarioPrivado" asp-action="Details" asp-route-id="@inventarioId">Ver inventario</a>
+                }
+                else
+                {
+                    <text> · </text><a asp-controller="ActivoDigital" asp-action="FiltrarActivosEnVenta" asp-route-p_usuarioId="0" asp-route-p_enVenta="false">Gestionar mis activos</a>
+                }
+            </p>
+        }
+    </div>
+
+    @if (Model.Activos.Count == 0)
     {
-        <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-            <a asp-controller="@(Model.EsAdministrador ? "Administrador" : "Usuario")" asp-action="Edit" asp-route-id="@u.Id" class="btn btn-primary">Editar</a>
-            <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+        <div class="card">
+            <div class="card-body p-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                <p class="text-body-secondary mb-0">@(Model.EsMiPerfil ? "Todavía no tienes activos. Consigue tu primera skin en el marketplace o abriendo una caja." : "Este usuario no tiene activos.")</p>
+                @if (Model.EsMiPerfil && !esAdminActual)
+                {
+                    <a asp-controller="CajaMisteriosa" asp-action="Buscar" class="btn btn-outline-secondary flex-shrink-0">Ir a las cajas</a>
+                }
+            </div>
         </div>
     }
-</div>
+    else
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+            @foreach (var activo in activosVisibles)
+            {
+                <div class="col">
+                    <article class="card card-clickable h-100 overflow-hidden position-relative">
+                        <div class="row g-0 h-100 flex-sm-column flex-nowrap">
+                            <div class="col-4 col-sm-auto">
+                                <div class="ratio ratio-4x3 bg-body-tertiary">
+                                    <img src="@Url.Content("~/" + ImagenesDominio.Skin(activo.Imagen, activo.AtributosRareza))" alt="@activo.Nombre" class="object-fit-cover" loading="lazy" />
+                                </div>
+                            </div>
+                            <div class="col-8 col-sm-auto flex-sm-grow-1">
+                                <div class="card-body p-3 d-flex flex-column h-100">
+                                    <div class="mb-2">
+                                        <span class="badge @TextosDominio.ClaseRareza(activo.AtributosRareza)">@TextosDominio.Rareza(activo.AtributosRareza)</span>
+                                    </div>
+                                    <h3 class="h6 mb-1">
+                                        <a asp-controller="ActivoDigital" asp-action="Details" asp-route-id="@activo.Id" class="stretched-link text-body-emphasis text-decoration-none">@activo.Nombre</a>
+                                    </h3>
+                                    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mt-auto">
+                                        <span class="cifra fw-bold text-primary">@TextosDominio.Precio(activo.PrecioEstimadoValor, activo.PrecioEstimadoDivisa)</span>
+                                        @if (activo.EnVenta)
+                                        {
+                                            <span class="small text-warning">En venta</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-success">Disponible</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+        @if (Model.Activos.Count > activosVisibles.Count)
+        {
+            <p class="small text-body-secondary mt-3 mb-0">Se muestran los @activosVisibles.Count activos más valiosos de @Model.Activos.Count.</p>
+        }
+    }
+</section>
+
+@if (esAdminActual)
+{
+    <div class="d-grid d-sm-flex gap-2">
+        <a asp-controller="@(Model.EsAdministrador ? "Administrador" : "Usuario")" asp-action="Edit" asp-route-id="@u.Id" class="btn btn-primary">Editar</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+    </div>
+}

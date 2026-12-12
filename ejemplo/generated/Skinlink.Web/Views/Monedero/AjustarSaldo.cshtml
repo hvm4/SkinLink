@@ -2,79 +2,181 @@
 @{
     ViewData["Title"] = "Ajustar saldo";
     var separador = System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator;
+    var elegido = Model.MonederoId is int;
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Ajustar saldo</h1>
-        <p class="text-body-secondary mb-0">Corrección manual del saldo disponible de un monedero (administración). No genera movimiento en el historial: para operaciones de usuario usa Depositar o Retirar.</p>
+<div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
+    <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <p class="small fw-semibold text-primary mb-0">Administración</p>
+            <span class="badge text-bg-danger">Admin · acceso auditado</span>
+        </div>
+        <h1 class="h2 mb-1">Ajustar saldo</h1>
+        <p class="text-body-secondary mb-0">Corrección manual del saldo disponible de un monedero. No genera movimiento en el historial: para operaciones de usuario usa Depositar o Retirar.</p>
     </div>
-    <div class="card-body p-4">
-        <partial name="_MensajesOperacion" />
-
-        @if (!Model.Monederos.Any())
-        {
-            <div class="alert alert-warning mb-0">No hay ningún monedero.</div>
-        }
-        else
-        {
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <form asp-action="IncrementarSaldo" method="post" class="border rounded p-3 h-100">
-                        @Html.AntiForgeryToken()
-                        <h2 class="h5">Añadir saldo</h2>
-                        <div class="mb-3">
-                            <label for="inc_oid" class="form-label">Monedero</label>
-                            <select id="inc_oid" name="p_oid" asp-items="Model.Monederos" class="form-select" required>
-                                <option value="">Selecciona...</option>
-                            </select>
-                        </div>
-                        <div class="row g-2 mb-3">
-                            <div class="col-7">
-                                <label for="inc_valor" class="form-label">Importe</label>
-                                <input id="inc_valor" name="p_montoAnadir.Valor" type="text" inputmode="decimal" data-haria-number="true" data-haria-decimal="@separador" class="form-control" required />
-                            </div>
-                            <div class="col-5">
-                                <label for="inc_divisa" class="form-label">Divisa</label>
-                                <input id="inc_divisa" name="p_montoAnadir.Divisa" value="@Model.Divisa" maxlength="3" class="form-control" required />
-                            </div>
-                        </div>
-                        <button type="submit" class="btn btn-primary">Añadir</button>
-                    </form>
-                </div>
-                <div class="col-lg-6">
-                    <form asp-action="DecrementarSaldo" method="post" class="border rounded p-3 h-100">
-                        @Html.AntiForgeryToken()
-                        <h2 class="h5">Restar saldo</h2>
-                        <div class="mb-3">
-                            <label for="dec_oid" class="form-label">Monedero</label>
-                            <select id="dec_oid" name="p_oid" asp-items="Model.Monederos" class="form-select" required>
-                                <option value="">Selecciona...</option>
-                            </select>
-                        </div>
-                        <div class="row g-2 mb-3">
-                            <div class="col-7">
-                                <label for="dec_valor" class="form-label">Importe</label>
-                                <input id="dec_valor" name="p_montoRestar.Valor" type="text" inputmode="decimal" data-haria-number="true" data-haria-decimal="@separador" class="form-control" required />
-                            </div>
-                            <div class="col-5">
-                                <label for="dec_divisa" class="form-label">Divisa</label>
-                                <input id="dec_divisa" name="p_montoRestar.Divisa" value="@Model.Divisa" maxlength="3" class="form-control" required />
-                            </div>
-                        </div>
-                        <div class="form-text mb-2">No se permite dejar el saldo en negativo.</div>
-                        <button type="submit" class="btn btn-outline-danger">Restar</button>
-                    </form>
-                </div>
-            </div>
-        }
-    </div>
-    <div class="card-footer bg-body p-4">
+    <div class="d-grid flex-shrink-0">
         <a asp-controller="Monedero" asp-action="Index" class="btn btn-outline-secondary">Volver a monederos</a>
     </div>
 </div>
 
+<partial name="_MensajesOperacion" />
+
+@if (!Model.Monederos.Any())
+{
+    <div class="card">
+        <div class="card-body p-4">
+            <p class="text-body-secondary mb-0">No hay ningún monedero.</p>
+        </div>
+    </div>
+}
+else
+{
+    @* Paso 1: elegir monedero *@
+    <section class="card mb-3" aria-labelledby="ajuste-monedero">
+        <div class="card-body p-4">
+            <h2 id="ajuste-monedero" class="h5 mb-3">Monedero</h2>
+            <form asp-action="AjustarSaldo" method="get" id="form-monedero" class="row g-2 align-items-end">
+                <div class="col-12 col-sm">
+                    <label for="p_oid" class="form-label">Monedero a ajustar</label>
+                    <select id="p_oid" name="p_oid" asp-items="Model.Monederos" class="form-select" required>
+                        <option value="">Selecciona un monedero…</option>
+                    </select>
+                </div>
+                <div class="col-12 col-sm-auto d-grid">
+                    <button type="submit" class="btn btn-outline-secondary">Ver saldo</button>
+                </div>
+            </form>
+
+            @if (elegido)
+            {
+                <div class="row row-cols-1 row-cols-sm-3 g-2 mt-3">
+                    <div class="col">
+                        <div class="border rounded-3 bg-body-tertiary p-3 h-100">
+                            <p class="small text-body-secondary mb-1">Titular</p>
+                            <p class="fw-semibold text-body-emphasis text-break mb-0">@(Model.Propietario ?? "—")</p>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="border rounded-3 bg-body-tertiary p-3 h-100">
+                            <p class="small text-body-secondary mb-1">Saldo disponible</p>
+                            <p class="cifra fs-5 fw-bold text-primary mb-0">@TextosDominio.Precio(Model.SaldoDisponible ?? 0, Model.Divisa)</p>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="border rounded-3 bg-body-tertiary p-3 h-100">
+                            <p class="small text-body-secondary mb-1">Fondos retenidos</p>
+                            <p class="cifra fs-5 fw-bold text-body-emphasis mb-0">@TextosDominio.Precio(Model.SaldoPendiente ?? 0, Model.Divisa)</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+
+    @if (!elegido)
+    {
+        <p class="text-body-secondary">Elige un monedero para ver su saldo y ajustarlo.</p>
+    }
+    else
+    {
+        @* Paso 2: ajustar *@
+        <div class="row g-3" data-saldo="@((Model.SaldoDisponible ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))" id="ajustes">
+            <div class="col-12 col-lg-6">
+                <form asp-action="IncrementarSaldo" method="post" class="card h-100" data-ajuste="1">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <input type="hidden" name="p_oid" value="@Model.MonederoId" />
+                        <h2 class="h5 mb-3">Añadir saldo</h2>
+                        <div class="row g-2 mb-3">
+                            <div class="col-8">
+                                <label for="inc_valor" class="form-label">Importe</label>
+                                <input id="inc_valor" name="p_montoAnadir.Valor" type="text" inputmode="decimal" data-haria-number="true" data-haria-decimal="@separador" class="form-control cifra" placeholder="0,00" required />
+                            </div>
+                            <div class="col-4">
+                                <label for="inc_divisa" class="form-label">Divisa</label>
+                                <input id="inc_divisa" name="p_montoAnadir.Divisa" value="@Model.Divisa" maxlength="3" class="form-control cifra" required />
+                            </div>
+                        </div>
+                        <p class="small text-body-secondary mb-3" data-resultado>Saldo tras el ajuste: <span class="cifra text-body-emphasis">—</span></p>
+                        <div class="d-grid d-sm-flex mt-auto">
+                            <button type="submit" class="btn btn-primary">Añadir saldo</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="col-12 col-lg-6">
+                <form asp-action="DecrementarSaldo" method="post" class="card h-100" data-ajuste="-1" data-propietario="@(Model.Propietario ?? "este usuario")">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <input type="hidden" name="p_oid" value="@Model.MonederoId" />
+                        <h2 class="h5 mb-3">Restar saldo</h2>
+                        <div class="row g-2 mb-3">
+                            <div class="col-8">
+                                <label for="dec_valor" class="form-label">Importe</label>
+                                <input id="dec_valor" name="p_montoRestar.Valor" type="text" inputmode="decimal" data-haria-number="true" data-haria-decimal="@separador" class="form-control cifra" placeholder="0,00" required />
+                            </div>
+                            <div class="col-4">
+                                <label for="dec_divisa" class="form-label">Divisa</label>
+                                <input id="dec_divisa" name="p_montoRestar.Divisa" value="@Model.Divisa" maxlength="3" class="form-control cifra" required />
+                            </div>
+                        </div>
+                        <p class="small text-body-secondary mb-1" data-resultado>Saldo tras el ajuste: <span class="cifra text-body-emphasis">—</span></p>
+                        <p class="small text-body-secondary mb-3">No se permite dejar el saldo en negativo.</p>
+                        <div class="d-grid d-sm-flex mt-auto">
+                            <button type="submit" class="btn btn-outline-danger">Restar saldo</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/haria-numbers.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            // Al elegir otro monedero se carga su saldo directamente.
+            var select = document.getElementById('p_oid');
+            if (select) {
+                select.addEventListener('change', function () {
+                    if (select.value) document.getElementById('form-monedero').submit();
+                });
+            }
+
+            // Vista previa del saldo resultante de cada ajuste.
+            var contenedor = document.getElementById('ajustes');
+            if (!contenedor) return;
+            var saldo = parseFloat(contenedor.dataset.saldo) || 0;
+            var euros = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            contenedor.querySelectorAll('form[data-ajuste]').forEach(function (form) {
+                var signo = parseFloat(form.dataset.ajuste);
+                var importe = form.querySelector('input[name$=".Valor"]');
+                var divisa = form.querySelector('input[name$=".Divisa"]');
+                var resultado = form.querySelector('[data-resultado] span');
+                function actualizar() {
+                    var texto = (importe.value || '').trim();
+                    if (texto.indexOf(',') !== -1) texto = texto.replace(/\./g, '').replace(',', '.');
+                    var valor = parseFloat(texto);
+                    if (isNaN(valor) || valor <= 0) {
+                        resultado.textContent = '—';
+                        resultado.className = 'cifra text-body-emphasis';
+                        return;
+                    }
+                    var final = saldo + signo * valor;
+                    resultado.textContent = euros.format(final) + ' ' + (divisa.value || '').toUpperCase();
+                    resultado.className = 'cifra fw-bold ' + (final < 0 ? 'text-danger' : 'text-body-emphasis');
+                }
+                importe.addEventListener('input', actualizar);
+                divisa.addEventListener('input', actualizar);
+            });
+
+            // Confirmación antes de restar.
+            var restar = contenedor.querySelector('form[data-ajuste="-1"]');
+            restar.addEventListener('submit', function (event) {
+                var importe = restar.querySelector('input[name$=".Valor"]').value;
+                if (!window.confirm('¿Restar ' + importe + ' del saldo de ' + restar.dataset.propietario + '?')) event.preventDefault();
+            });
+        })();
+    </script>
 }

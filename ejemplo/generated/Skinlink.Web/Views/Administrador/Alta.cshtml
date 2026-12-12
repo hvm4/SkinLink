@@ -3,79 +3,115 @@
     ViewData["Title"] = "Crear administrador";
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Crear administrador</h1>
-        <p class="text-body-secondary mb-0">Alta de un administrador (hereda de Usuario) con su código de auditor. Se le crean un monedero y un inventario vacíos.</p>
-    </div>
-    <form asp-action="Create" method="post">
-        <div class="card-body p-4">
-            <div asp-validation-summary="All" class="text-danger mb-3"></div>
-            <div style="max-width: 32rem">
-                <h2 class="h6 mt-3">Datos heredados de Usuario</h2>
-                <div class="mb-3">
-                    <label asp-for="NombreUsuario" class="form-label">Nombre de usuario</label>
-                    <input asp-for="NombreUsuario" class="form-control" />
-                    <span asp-validation-for="NombreUsuario" class="text-danger"></span>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="Correo" class="form-label">Correo</label>
-                    <input asp-for="Correo" type="email" class="form-control" />
-                    <span asp-validation-for="Correo" class="text-danger"></span>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="Contrasena" class="form-label"></label>
-                    <input asp-for="Contrasena" type="password" value="" autocomplete="new-password" required class="form-control" />
-                    <span asp-validation-for="Contrasena" class="text-danger"></span>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="FechaNacimiento" class="form-label">Fecha de nacimiento</label>
-                    <input asp-for="FechaNacimiento" type="date" class="form-control" />
-                </div>
-                <div class="mb-3">
-                    <label asp-for="Estado" class="form-label">Estado</label>
-                    <select asp-for="Estado" asp-items="Html.GetEnumSelectList<ejemplo.Domain.Enums.EstadoCuenta>()" class="form-select"></select>
-                </div>
-                <div class="row">
-                    <div class="col mb-3">
-                        <label asp-for="Nivel" class="form-label">Nivel</label>
-                        <input asp-for="Nivel" class="form-control" />
-                    </div>
-                    <div class="col mb-3">
-                        <label asp-for="Experiencia" class="form-label">Experiencia</label>
-                        <input asp-for="Experiencia" class="form-control" />
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="FechaUltimoLogin" class="form-label">Último acceso</label>
-                    <input asp-for="FechaUltimoLogin" type="date" class="form-control" />
-                </div>
-                <div class="mb-3">
-                    <label asp-for="Idioma" class="form-label">Idioma</label>
-                    <input asp-for="Idioma" class="form-control" />
-                    <span asp-validation-for="Idioma" class="text-danger"></span>
-                </div>
-                <div class="form-check mb-2">
-                    <input asp-for="TemaModoOscuro" class="form-check-input" />
-                    <label asp-for="TemaModoOscuro" class="form-check-label">Tema oscuro</label>
-                </div>
-                <div class="form-check mb-3">
-                    <input asp-for="Verificado" class="form-check-input" />
-                    <label asp-for="Verificado" class="form-check-label">Identidad verificada</label>
-                </div>
-                <h2 class="h6 mt-3">Datos propios de Administrador</h2>
-                <div class="mb-3">
-                    <label asp-for="CodigoAuditor" class="form-label">Código de auditor</label>
-                    <input asp-for="CodigoAuditor" class="form-control" />
-                    <span asp-validation-for="CodigoAuditor" class="text-danger"></span>
-                </div>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8 col-xl-7">
+        <div class="mb-4">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <p class="small fw-semibold text-primary mb-0">Administración</p>
+                <span class="badge text-bg-danger">Admin · acceso auditado</span>
             </div>
+            <h1 class="h2 mb-1">Crear administrador</h1>
+            <p class="text-body-secondary mb-0">Alta de un administrador (hereda de Usuario) con su código de auditor. Se le crean un monedero y un inventario vacíos.</p>
         </div>
-        <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-            <button type="submit" class="btn btn-primary">Crear</button>
-            <a asp-controller="Usuario" asp-action="Index" class="btn btn-outline-secondary">Volver a usuarios</a>
+
+        <div class="card">
+            <form asp-action="Create" method="post">
+                <div class="card-body p-4">
+                    @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                    {
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4"></div>
+                    }
+
+                    @* Datos propios de Administrador *@
+                    <fieldset class="border rounded-3 bg-body-tertiary p-3 mb-4">
+                        <legend class="float-none w-auto h6 text-body-secondary px-1 mb-2">Datos de administrador</legend>
+                        <label asp-for="CodigoAuditor" class="form-label">Código de auditor</label>
+                        <input asp-for="CodigoAuditor" class="form-control cifra" autocomplete="off" />
+                        <span asp-validation-for="CodigoAuditor" class="text-danger"></span>
+                        <div class="form-text">Identifica a este administrador en el registro de auditoría.</div>
+                    </fieldset>
+
+                    @* Datos heredados de Usuario (mismos bloques que el alta de usuario) *@
+                    <fieldset class="mb-4">
+                        <legend class="h6 text-body-secondary mb-3">Datos de acceso</legend>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label asp-for="NombreUsuario" class="form-label">Nombre de usuario</label>
+                                <input asp-for="NombreUsuario" class="form-control" autocomplete="off" />
+                                <span asp-validation-for="NombreUsuario" class="text-danger"></span>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label asp-for="Correo" class="form-label">Correo electrónico</label>
+                                <input asp-for="Correo" type="email" class="form-control" autocomplete="off" />
+                                <span asp-validation-for="Correo" class="text-danger"></span>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label asp-for="Contrasena" class="form-label"></label>
+                                <input asp-for="Contrasena" type="password" value="" autocomplete="new-password" required class="form-control" />
+                                <span asp-validation-for="Contrasena" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="mb-4">
+                        <legend class="h6 text-body-secondary mb-3">Datos personales y preferencias</legend>
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6">
+                                <label asp-for="FechaNacimiento" class="form-label">Fecha de nacimiento</label>
+                                <input asp-for="FechaNacimiento" type="date" class="form-control" />
+                                <span asp-validation-for="FechaNacimiento" class="text-danger"></span>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label asp-for="Idioma" class="form-label">Idioma</label>
+                                <input asp-for="Idioma" class="form-control" />
+                                <span asp-validation-for="Idioma" class="text-danger"></span>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input asp-for="TemaModoOscuro" class="form-check-input" role="switch" />
+                                    <label asp-for="TemaModoOscuro" class="form-check-label">Tema oscuro</label>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <fieldset>
+                        <legend class="h6 text-body-secondary mb-3">Estado y progreso</legend>
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6">
+                                <label asp-for="Estado" class="form-label">Estado de la cuenta</label>
+                                <select asp-for="Estado" asp-items="Html.GetEnumSelectList<ejemplo.Domain.Enums.EstadoCuenta>()" class="form-select"></select>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label asp-for="FechaUltimoLogin" class="form-label">Último acceso</label>
+                                <input asp-for="FechaUltimoLogin" type="date" class="form-control" />
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="Nivel" class="form-label">Nivel</label>
+                                <input asp-for="Nivel" class="form-control cifra" inputmode="numeric" />
+                                <span asp-validation-for="Nivel" class="text-danger"></span>
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="Experiencia" class="form-label">Experiencia (XP)</label>
+                                <input asp-for="Experiencia" class="form-control cifra" inputmode="numeric" />
+                                <span asp-validation-for="Experiencia" class="text-danger"></span>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input asp-for="Verificado" class="form-check-input" role="switch" />
+                                    <label asp-for="Verificado" class="form-check-label">Identidad verificada</label>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+                </div>
+                <div class="card-footer bg-body p-4 d-grid d-sm-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Crear administrador</button>
+                    <a asp-controller="Usuario" asp-action="Index" class="btn btn-outline-secondary">Volver a usuarios</a>
+                </div>
+            </form>
         </div>
-    </form>
+    </div>
 </div>
 
 @section Scripts {

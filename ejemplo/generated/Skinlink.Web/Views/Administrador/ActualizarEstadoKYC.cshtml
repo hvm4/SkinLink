@@ -1,41 +1,109 @@
 @model Skinlink.Web.ViewModels.ActualizarEstadoKYCViewModel
+@using ejemplo.Domain.Enums
 @{
     ViewData["Title"] = "Actualizar estado KYC";
+    var elegido = Model.UsuarioId is not null && Model.Usuarios.Any(u => u.Value == Model.UsuarioId.ToString());
+    // El controlador propone como nuevo estado el contrario del actual (solo hay dos).
+    EstadoCuenta? estadoActual = elegido
+        ? (Model.NuevoEstado == EstadoCuenta.Activo ? EstadoCuenta.Suspendido : EstadoCuenta.Activo)
+        : null;
+    var descripciones = new Dictionary<EstadoCuenta, string>
+    {
+        [EstadoCuenta.Activo] = "Puede iniciar sesión y operar con normalidad.",
+        [EstadoCuenta.Suspendido] = "La cuenta pierde el acceso a la plataforma hasta que se reactive."
+    };
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Actualizar estado KYC</h1>
-        <p class="text-body-secondary mb-0">Cambia el estado de la cuenta de un usuario. El cambio queda registrado en el registro de auditoría a tu nombre.</p>
-    </div>
-    <form asp-action="ActualizarEstadoKYC" method="post">
-        <div class="card-body p-4">
-            <partial name="_MensajesOperacion" />
-            <div style="max-width: 32rem">
-                <div class="mb-3">
-                    <label for="p_usuario_oid" class="form-label">Usuario</label>
-                    <select id="p_usuario_oid" name="p_usuario_oid" class="form-select" required>
-                        <option value="">Selecciona un usuario…</option>
-                        @foreach (var usuario in Model.Usuarios)
-                        {
-                            <option value="@usuario.Value" selected="@(usuario.Value == Model.UsuarioId?.ToString())">@usuario.Text</option>
-                        }
-                    </select>
-                </div>
-                <div class="mb-3">
-                    <label for="p_nuevoEstado" class="form-label">Nuevo estado</label>
-                    <select id="p_nuevoEstado" name="p_nuevoEstado" class="form-select">
-                        @foreach (var estado in Enum.GetValues<ejemplo.Domain.Enums.EstadoCuenta>())
-                        {
-                            <option value="@estado" selected="@(estado == Model.NuevoEstado)">@estado</option>
-                        }
-                    </select>
-                </div>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8 col-xl-7">
+        <div class="mb-4">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <p class="small fw-semibold text-primary mb-0">Administración</p>
+                <span class="badge text-bg-danger">Admin · acceso auditado</span>
             </div>
+            <h1 class="h2 mb-1">Actualizar estado KYC</h1>
+            <p class="text-body-secondary mb-0">Cambia el estado de la cuenta de un usuario. El cambio queda registrado en el registro de auditoría a tu nombre.</p>
         </div>
-        <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-            <button type="submit" class="btn btn-primary">Actualizar</button>
-            <a asp-controller="RegistroAuditoria" asp-action="Index" class="btn btn-outline-secondary">Ver registro de auditoría</a>
+
+        <partial name="_MensajesOperacion" />
+
+        <div class="card">
+            <form asp-action="ActualizarEstadoKYC" method="post" id="form-kyc">
+                <div class="card-body p-4">
+                    <div class="mb-4">
+                        <label for="p_usuario_oid" class="form-label">Usuario</label>
+                        <select id="p_usuario_oid" name="p_usuario_oid" class="form-select" required>
+                            <option value="">Selecciona un usuario…</option>
+                            @foreach (var usuario in Model.Usuarios)
+                            {
+                                <option value="@usuario.Value" selected="@(usuario.Value == Model.UsuarioId?.ToString())">@usuario.Text</option>
+                            }
+                        </select>
+                        <div class="form-text">Solo aparecen usuarios normales: el estado de un administrador no se modifica aquí.</div>
+                    </div>
+
+                    @if (estadoActual is EstadoCuenta actual)
+                    {
+                        <div class="d-flex flex-wrap align-items-center gap-2 border rounded-3 bg-body-tertiary p-3 mb-4">
+                            <span class="small text-body-secondary">Estado actual:</span>
+                            <span class="badge @(actual == EstadoCuenta.Activo ? "text-bg-success" : "text-bg-danger")">@actual</span>
+                        </div>
+                    }
+
+                    <fieldset>
+                        <legend class="form-label fs-6 mb-2">Nuevo estado</legend>
+                        <div class="row row-cols-1 row-cols-sm-2 g-2">
+                            @foreach (var estado in Enum.GetValues<EstadoCuenta>())
+                            {
+                                var id = "estado-" + estado;
+                                var esActual = estado == estadoActual;
+                                <div class="col">
+                                    <input type="radio" class="btn-check" name="p_nuevoEstado" id="@id" value="@estado" autocomplete="off"
+                                           checked="@(estado == Model.NuevoEstado)" />
+                                    <label class="btn btn-outline-secondary w-100 h-100 text-start p-3" for="@id">
+                                        <span class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                            <span class="fw-semibold">@estado</span>
+                                            @if (esActual)
+                                            {
+                                                <span class="badge text-bg-secondary">Actual</span>
+                                            }
+                                        </span>
+                                        <span class="d-block small opacity-75">@descripciones.GetValueOrDefault(estado, string.Empty)</span>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </fieldset>
+                </div>
+                <div class="card-footer bg-body p-4 d-grid d-sm-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Actualizar estado</button>
+                    <a asp-controller="Usuario" asp-action="Index" class="btn btn-outline-secondary">Volver a usuarios</a>
+                    <a asp-controller="RegistroAuditoria" asp-action="Index" class="btn btn-outline-secondary ms-sm-auto">Ver registro de auditoría</a>
+                </div>
+            </form>
         </div>
-    </form>
+    </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var form = document.getElementById('form-kyc');
+            var select = document.getElementById('p_usuario_oid');
+
+            // Al elegir otro usuario se recarga la página con su estado actual.
+            select.addEventListener('change', function () {
+                if (select.value) window.location.href = '@Url.Action("ActualizarEstadoKYC")' + '?usuarioId=' + encodeURIComponent(select.value);
+            });
+
+            // Confirmación antes de cambiar el estado.
+            form.addEventListener('submit', function (event) {
+                var estado = form.querySelector('input[name="p_nuevoEstado"]:checked');
+                var usuario = select.options[select.selectedIndex].text;
+                if (estado && !window.confirm('¿Cambiar el estado de ' + usuario + ' a ' + estado.value + '? Quedará en el registro de auditoría.')) {
+                    event.preventDefault();
+                }
+            });
+        })();
+    </script>
+}

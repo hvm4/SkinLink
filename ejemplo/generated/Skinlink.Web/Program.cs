@@ -16,7 +16,7 @@ Skinlink.Web.Configuration.HariaApplicationRegistration.AddHariaApplication(buil
 builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(cookie =>
     {
-        cookie.LoginPath = "/Account/SesionNecesaria";
+        cookie.LoginPath = "/Account/Login";
         cookie.AccessDeniedPath = "/Account/AccessDenied";
         cookie.Cookie.HttpOnly = true;
         cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;
@@ -37,6 +37,8 @@ if (!app.Environment.IsDevelopment())
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
+app.UseStatusCodePagesWithReExecute("/Home/ErrorStatus", "?code={0}");
 
 app.UseHttpsRedirection();
 // HARIA-WEB: USER SESSION MIDDLEWARE

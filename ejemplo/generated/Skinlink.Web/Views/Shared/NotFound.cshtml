@@ -1,0 +1,28 @@
+@{
+    ViewData["Title"] = "Página no encontrada";
+    var rutaSolicitada = ViewData["RutaSolicitada"] as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-secondary-subtle shadow-sm text-center">
+            <div class="card-body p-4 p-md-5">
+                <span class="badge text-bg-primary mb-3">Error 404</span>
+                <h1 class="h2 mb-2">Página no encontrada</h1>
+                <p class="text-body-secondary mb-3">
+                    La dirección a la que intentas acceder no existe o el elemento ya no está disponible.
+                </p>
+                @if (!string.IsNullOrWhiteSpace(rutaSolicitada))
+                {
+                    <p class="small text-body-secondary mb-4">
+                        Ruta solicitada: <code>@rutaSolicitada</code>
+                    </p>
+                }
+                <div class="d-grid d-sm-flex justify-content-sm-center gap-2">
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Volver al inicio</a>
+                    <a asp-controller="ActivoDigital" asp-action="Buscar" class="btn btn-outline-secondary">Explorar activos</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

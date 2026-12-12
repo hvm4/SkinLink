@@ -1,81 +1,175 @@
 @model ArticuloDescuentoViewModel
 @{
     ViewData["Title"] = "Descuento de artículo";
+    var invariante = System.Globalization.CultureInfo.InvariantCulture;
+    var hoy = DateTime.Today;
+    var conDescuento = Model.Articulos.Count(a => a.PorcentajeDescuento is double d && d > 0 && a.FechaFinDescuento is DateTime f && f.Date >= hoy);
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Descuento temporal de un artículo</h1>
+<div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
+    <div>
+        <p class="small fw-semibold text-primary mb-1">Administración</p>
+        <h1 class="h2 mb-1">Descuento temporal de un artículo</h1>
         <p class="text-body-secondary mb-0">Aplica un porcentaje de descuento a un artículo del catálogo hasta la fecha indicada.</p>
     </div>
-    <form asp-action="ActualizarDescuentoArticulo" method="post">
+    <div class="d-grid flex-shrink-0">
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver al catálogo</a>
+    </div>
+</div>
+
+<partial name="_MensajesOperacion" />
+
+@if (Model.Articulos.Count == 0)
+{
+    <div class="card">
         <div class="card-body p-4">
-            <partial name="_MensajesOperacion" />
-            @if (Model.Articulos.Count == 0)
-            {
-                <div class="alert alert-info mb-0">No hay artículos en el catálogo.</div>
-            }
-            else
-            {
-                <div style="max-width: 40rem;">
-                    <div class="mb-3">
-                        <label for="p_oid" class="form-label">Artículo</label>
-                        <select id="p_oid" name="p_oid" class="form-select">
-                            @foreach (var art in Model.Articulos)
-                            {
-                                <option value="@art.Id" selected="@(art.Id == Model.ArticuloId)">@art.Nombre (@art.Coleccion) · @art.PrecioReferenciaValor.ToString("0.00") @art.PrecioReferenciaDivisa</option>
-                            }
-                        </select>
-                    </div>
+            <p class="text-body-secondary mb-0">No hay artículos en el catálogo.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @* Formulario *@
+        <div class="col-12 col-lg-5">
+            <section class="card h-100" aria-labelledby="descuento-aplicar">
+                <form asp-action="ActualizarDescuentoArticulo" method="post" id="form-descuento" class="card-body p-4 d-flex flex-column">
+                    <h2 id="descuento-aplicar" class="h5 mb-3">Aplicar descuento</h2>
                     <div class="row g-3">
-                        <div class="col-sm-6">
-                            <label for="p_porcentaje" class="form-label">Descuento (%)</label>
-                            <input id="p_porcentaje" name="p_porcentaje" type="text" inputmode="decimal"
-                                   value="@Model.Porcentaje.ToString(System.Globalization.CultureInfo.CurrentCulture)"
-                                   data-haria-number="true" data-haria-decimal="@System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator"
-                                   class="form-control" required />
+                        <div class="col-12">
+                            <label for="p_oid" class="form-label">Artículo</label>
+                            <select id="p_oid" name="p_oid" class="form-select">
+                                @foreach (var art in Model.Articulos)
+                                {
+                                    <option value="@art.Id" selected="@(art.Id == Model.ArticuloId)"
+                                            data-precio="@art.PrecioReferenciaValor.ToString(invariante)">@art.Nombre (@art.Coleccion) · @TextosDominio.Precio(art.PrecioReferenciaValor, art.PrecioReferenciaDivisa)</option>
+                                }
+                            </select>
                         </div>
-                        <div class="col-sm-6">
+                        <div class="col-12 col-sm-6">
+                            <label for="p_porcentaje" class="form-label">Descuento</label>
+                            <div class="input-group">
+                                <input id="p_porcentaje" name="p_porcentaje" type="text" inputmode="decimal"
+                                       value="@Model.Porcentaje.ToString(System.Globalization.CultureInfo.CurrentCulture)"
+                                       data-haria-number="true" data-haria-decimal="@System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator"
+                                       class="form-control cifra" required />
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6">
                             <label for="p_fechaFin" class="form-label">Válido hasta</label>
                             <input id="p_fechaFin" name="p_fechaFin" type="date" value="@Model.FechaFin.ToString("yyyy-MM-dd")" class="form-control" required />
                         </div>
                     </div>
-                </div>
-            }
-        </div>
-        <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-            @if (Model.Articulos.Count > 0)
-            {
-                <button type="submit" class="btn btn-primary">Aplicar descuento</button>
-            }
-            <a asp-action="Index" class="btn btn-outline-secondary">Volver al catálogo</a>
-        </div>
-    </form>
-</div>
 
-@if (Model.Articulos.Count > 0)
-{
-    <div class="card border-0 shadow-sm mt-4">
-        <div class="card-header bg-body px-4 py-3">
-            <h2 class="h5 mb-0">Descuentos actuales</h2>
+                    @* Vista previa (se rellena con JavaScript) *@
+                    <div class="border rounded-3 bg-body-tertiary p-3 mt-4 d-none" id="vista-previa">
+                        <dl class="row mb-0 small">
+                            <dt class="col-7 fw-normal text-body-secondary">Precio de referencia</dt>
+                            <dd class="col-5 text-end cifra" id="previa-precio"></dd>
+                            <dt class="col-7 fw-normal text-body-secondary">Descuento</dt>
+                            <dd class="col-5 text-end cifra" id="previa-descuento"></dd>
+                            <dt class="col-7 border-top pt-2 mb-0 align-self-center">Precio con descuento</dt>
+                            <dd class="col-5 text-end border-top pt-2 mb-0 cifra fs-5 fw-bold text-success" id="previa-final"></dd>
+                        </dl>
+                    </div>
+
+                    <div class="d-grid d-sm-flex mt-4 pt-1 mt-auto">
+                        <button type="submit" class="btn btn-primary">Aplicar descuento</button>
+                    </div>
+                </form>
+            </section>
         </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light"><tr><th>Artículo</th><th>Precio</th><th>Descuento</th><th>Hasta</th></tr></thead>
-                    <tbody>
-                    @foreach (var art in Model.Articulos)
-                    {
-                        <tr>
-                            <td>@art.Nombre</td>
-                            <td>@art.PrecioReferenciaValor.ToString("0.00") @art.PrecioReferenciaDivisa</td>
-                            <td>@(art.PorcentajeDescuento is double d && d > 0 ? d.ToString("0.##") + " %" : "—")</td>
-                            <td>@(art.PorcentajeDescuento is double hay && hay > 0 && art.FechaFinDescuento is DateTime fin ? fin.ToString("dd/MM/yyyy") : "—")</td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-            </div>
+
+        @* Descuentos actuales *@
+        <div class="col-12 col-lg-7">
+            <section class="card h-100" aria-labelledby="descuento-actuales">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+                        <h2 id="descuento-actuales" class="h5 mb-0">Descuentos actuales</h2>
+                        <span class="small text-body-secondary"><span class="cifra">@conDescuento</span> de <span class="cifra">@Model.Articulos.Count</span> con descuento vigente</span>
+                    </div>
+                    <ul class="list-unstyled d-grid gap-2 mb-0">
+                        @foreach (var art in Model.Articulos)
+                        {
+                            var tieneDescuento = art.PorcentajeDescuento is double d && d > 0;
+                            var vigente = tieneDescuento && art.FechaFinDescuento is DateTime fin && fin.Date >= hoy;
+                            var porcentaje = art.PorcentajeDescuento ?? 0;
+                            var seleccionado = art.Id == Model.ArticuloId;
+                            <li class="border rounded-3 p-3 @(seleccionado ? "border-primary" : null) @(vigente ? "bg-body-tertiary" : null)">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-12 col-sm">
+                                        <div class="fw-semibold text-body-emphasis text-break">@art.Nombre</div>
+                                        <div class="small text-body-secondary">@art.Coleccion</div>
+                                    </div>
+                                    <div class="col-7 col-sm-auto text-sm-end">
+                                        @if (vigente)
+                                        {
+                                            <div class="small text-body-secondary text-decoration-line-through cifra">@TextosDominio.Precio(art.PrecioReferenciaValor, art.PrecioReferenciaDivisa)</div>
+                                            <div class="cifra fw-bold text-success">@TextosDominio.Precio(art.PrecioReferenciaValor * (1 - porcentaje / 100), art.PrecioReferenciaDivisa)</div>
+                                        }
+                                        else
+                                        {
+                                            <div class="cifra text-body-emphasis">@TextosDominio.Precio(art.PrecioReferenciaValor, art.PrecioReferenciaDivisa)</div>
+                                        }
+                                    </div>
+                                    <div class="col-5 col-sm-auto text-end">
+                                        @if (vigente)
+                                        {
+                                            <span class="badge text-bg-success">−@porcentaje.ToString("0.##")&nbsp;%</span>
+                                            <div class="small text-body-secondary">hasta @art.FechaFinDescuento!.Value.ToString("dd/MM/yyyy")</div>
+                                        }
+                                        else if (tieneDescuento)
+                                        {
+                                            <span class="badge text-bg-secondary">Caducado</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-body-secondary">Sin descuento</span>
+                                        }
+                                    </div>
+                                    <div class="col-12 col-sm-auto d-grid">
+                                        <a asp-action="Descuento" asp-route-id="@art.Id" class="btn btn-sm btn-outline-secondary">@(seleccionado ? "Elegido" : "Elegir")</a>
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </section>
         </div>
     </div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var form = document.getElementById('form-descuento');
+            if (!form) return;
+            var articulo = document.getElementById('p_oid');
+            var porcentaje = document.getElementById('p_porcentaje');
+            var caja = document.getElementById('vista-previa');
+            var euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+
+            // Vista previa del precio con descuento mientras se escribe.
+            function actualizar() {
+                var opcion = articulo.options[articulo.selectedIndex];
+                var precio = parseFloat(opcion ? opcion.dataset.precio : '');
+                var pct = parseFloat((porcentaje.value || '').replace(',', '.'));
+                if (isNaN(precio) || isNaN(pct) || pct < 0 || pct > 100) { caja.classList.add('d-none'); return; }
+                var rebaja = precio * pct / 100;
+                document.getElementById('previa-precio').textContent = euros.format(precio);
+                document.getElementById('previa-descuento').textContent = '− ' + euros.format(rebaja);
+                document.getElementById('previa-final').textContent = euros.format(precio - rebaja);
+                caja.classList.remove('d-none');
+            }
+
+            // Al cambiar de artículo se carga su descuento actual (misma acción que el botón «Elegir»).
+            articulo.addEventListener('change', function () {
+                window.location.href = '@Url.Action("Descuento")' + '?id=' + encodeURIComponent(articulo.value);
+            });
+            porcentaje.addEventListener('input', actualizar);
+            actualizar();
+        })();
+    </script>
 }

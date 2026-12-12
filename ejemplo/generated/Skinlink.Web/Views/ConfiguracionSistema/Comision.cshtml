@@ -2,58 +2,102 @@
 @{
     ViewData["Title"] = "Comisión de mercado";
     var precioTexto = Model.Precio?.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("es-ES")) ?? string.Empty;
+    var tramos = new[]
+    {
+        (Texto: "Hasta " + TextosDominio.Precio(Model.LimitePrecioBajo, "EUR"), Porcentaje: Model.ComisionPrecioBajo),
+        (Texto: "Hasta " + TextosDominio.Precio(Model.LimitePrecioMedio, "EUR"), Porcentaje: Model.ComisionPrecioMedio),
+        (Texto: "Más de " + TextosDominio.Precio(Model.LimitePrecioMedio, "EUR"), Porcentaje: Model.ComisionPrecioAlto)
+    };
+    // Tramo que corresponde al precio calculado, para resaltarlo.
+    int? tramoAplicado = Model.Porcentaje is null || Model.Precio is not double p ? null
+        : p <= Model.LimitePrecioBajo ? 0
+        : p <= Model.LimitePrecioMedio ? 1
+        : 2;
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Comisión de mercado</h1>
+<div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
+    <div>
+        <p class="small fw-semibold text-primary mb-1">Administración</p>
+        <h1 class="h2 mb-1">Comisión de mercado</h1>
         <p class="text-body-secondary mb-0">Consulta los tramos de comisión y calcula cuánto recibe el vendedor por un precio de venta.</p>
     </div>
-    <div class="card-body p-4">
-        <partial name="_MensajesOperacion" />
+    <div class="d-grid flex-shrink-0">
+        <a asp-action="Edit" asp-route-id="@Model.ConfiguracionId" class="btn btn-outline-secondary">Editar configuración</a>
+    </div>
+</div>
 
-        <div class="row g-4">
-            <div class="col-lg-5">
-                <div class="card">
-                    <div class="card-body">
-                        <h2 class="h6 text-body-secondary text-uppercase">Tramos configurados</h2>
-                        <table class="table table-sm mb-0">
-                            <thead class="table-light"><tr><th>Precio de venta</th><th class="text-end">Comisión</th></tr></thead>
-                            <tbody>
-                                <tr><td>Hasta @TextosDominio.Precio(Model.LimitePrecioBajo, "EUR")</td><td class="text-end">@Model.ComisionPrecioBajo.ToString("0.##") %</td></tr>
-                                <tr><td>Hasta @TextosDominio.Precio(Model.LimitePrecioMedio, "EUR")</td><td class="text-end">@Model.ComisionPrecioMedio.ToString("0.##") %</td></tr>
-                                <tr><td>Más de @TextosDominio.Precio(Model.LimitePrecioMedio, "EUR")</td><td class="text-end">@Model.ComisionPrecioAlto.ToString("0.##") %</td></tr>
-                            </tbody>
-                        </table>
-                        <a asp-action="Edit" asp-route-id="@Model.ConfiguracionId" class="btn btn-link px-0 mt-2">Editar configuración</a>
-                    </div>
-                </div>
+<partial name="_MensajesOperacion" />
+
+<div class="row g-3">
+    @* Tramos *@
+    <div class="col-12 col-lg-5">
+        <section class="card h-100" aria-labelledby="comision-tramos">
+            <div class="card-body p-4">
+                <h2 id="comision-tramos" class="h5 mb-3">Tramos configurados</h2>
+                <ul class="list-unstyled d-grid gap-2 mb-0">
+                    @for (var n = 0; n < tramos.Length; n++)
+                    {
+                        var aplicado = tramoAplicado == n;
+                        <li class="d-flex justify-content-between align-items-center gap-2 border rounded-3 p-3 @(aplicado ? "border-primary bg-primary-subtle" : "bg-body-tertiary")">
+                            <span>
+                                <span class="d-block small text-body-secondary">Precio de venta</span>
+                                <span class="cifra text-body-emphasis">@tramos[n].Texto</span>
+                            </span>
+                            <span class="text-end">
+                                <span class="cifra fs-5 fw-bold @(aplicado ? "text-primary" : "text-body-emphasis")">@tramos[n].Porcentaje.ToString("0.##")&nbsp;%</span>
+                                @if (aplicado)
+                                {
+                                    <span class="d-block small text-primary">Aplicado</span>
+                                }
+                            </span>
+                        </li>
+                    }
+                </ul>
             </div>
+        </section>
+    </div>
 
-            <div class="col-lg-7">
-                <form asp-action="CalcularComisionMercado" method="post" class="card card-body" novalidate>
+    @* Calculadora *@
+    <div class="col-12 col-lg-7">
+        <section class="card h-100" aria-labelledby="comision-calcular">
+            <div class="card-body p-4">
+                <h2 id="comision-calcular" class="h5 mb-3">Calcular comisión</h2>
+                <form asp-action="CalcularComisionMercado" method="post" novalidate>
                     <input type="hidden" name="p_oid" value="@Model.ConfiguracionId" />
                     <label for="p_precio" class="form-label">Precio de venta (EUR)</label>
-                    <div class="input-group">
-                        <input id="p_precio" name="p_precio" type="text" inputmode="decimal" class="form-control"
-                               value="@precioTexto" placeholder="96,40" required pattern="^\d+([.,]\d{1,2})?$" />
-                        <button type="submit" class="btn btn-primary">Calcular</button>
+                    <div class="row g-2">
+                        <div class="col-12 col-sm">
+                            <div class="input-group">
+                                <input id="p_precio" name="p_precio" type="text" inputmode="decimal" class="form-control cifra"
+                                       value="@precioTexto" placeholder="96,40" required pattern="^\d+([.,]\d{1,2})?$" />
+                                <span class="input-group-text">€</span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-auto d-grid">
+                            <button type="submit" class="btn btn-primary">Calcular</button>
+                        </div>
                     </div>
                     <span asp-validation-for="Precio" class="text-danger small"></span>
-
-                    @if (Model.Porcentaje is double porcentaje && Model.Precio is double precio)
-                    {
-                        <dl class="row mt-4 mb-0">
-                            <dt class="col-7 fw-normal">Precio de venta</dt>
-                            <dd class="col-5 text-end">@TextosDominio.Precio(precio, "EUR")</dd>
-                            <dt class="col-7 fw-normal">Comisión aplicada (@porcentaje.ToString("0.##") %)</dt>
-                            <dd class="col-5 text-end">− @TextosDominio.Precio(Model.ImporteComision ?? 0, "EUR")</dd>
-                            <dt class="col-7 border-top pt-2">El vendedor recibe</dt>
-                            <dd class="col-5 text-end border-top pt-2 fw-bold">@TextosDominio.Precio(Model.ImporteNeto ?? 0, "EUR")</dd>
-                        </dl>
-                    }
                 </form>
+
+                @if (Model.Porcentaje is double porcentaje && Model.Precio is double precio)
+                {
+                    <div class="border rounded-3 bg-body-tertiary p-3 mt-4">
+                        <dl class="row mb-0">
+                            <dt class="col-7 fw-normal text-body-secondary">Precio de venta</dt>
+                            <dd class="col-5 text-end cifra">@TextosDominio.Precio(precio, "EUR")</dd>
+                            <dt class="col-7 fw-normal text-body-secondary">Comisión (@porcentaje.ToString("0.##")&nbsp;%)</dt>
+                            <dd class="col-5 text-end cifra">− @TextosDominio.Precio(Model.ImporteComision ?? 0, "EUR")</dd>
+                            <dt class="col-7 border-top pt-3 mb-0 align-self-center">El vendedor recibe</dt>
+                            <dd class="col-5 text-end border-top pt-3 mb-0 cifra fs-4 fw-bold text-success">@TextosDominio.Precio(Model.ImporteNeto ?? 0, "EUR")</dd>
+                        </dl>
+                    </div>
+                }
+                else
+                {
+                    <p class="small text-body-secondary mt-3 mb-0">Escribe un precio para ver la comisión que se aplica y lo que recibe el vendedor.</p>
+                }
             </div>
-        </div>
+        </section>
     </div>
 </div>

@@ -22,8 +22,18 @@
         <section class="card h-100" aria-labelledby="perfil-nombre">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center gap-3 mb-3">
-                    <span class="d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary border border-primary-subtle fw-bold fs-4"
-                          style="width: 3.5rem; height: 3.5rem;" aria-hidden="true">@inicial</span>
+                    @if (!string.IsNullOrWhiteSpace(u.FotoPerfil))
+                    {
+                        <img src="@Url.Content("~/" + u.FotoPerfil.TrimStart('/'))"
+                             alt="@u.NombreUsuario"
+                             class="rounded-circle object-fit-cover flex-shrink-0 border border-primary-subtle"
+                             style="width: 3.5rem; height: 3.5rem;" />
+                    }
+                    else
+                    {
+                        <span class="d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary border border-primary-subtle fw-bold fs-4"
+                              style="width: 3.5rem; height: 3.5rem;" aria-hidden="true">@inicial</span>
+                    }
                     <div>
                         <h2 id="perfil-nombre" class="h4 mb-1 text-break">@u.NombreUsuario</h2>
                         <div class="d-flex flex-wrap gap-1">
@@ -46,6 +56,18 @@
                         </div>
                     </div>
                 </div>
+
+                @if (Model.EsMiPerfil)
+                {
+                    <form asp-controller="Usuario" asp-action="CambiarFotoPerfil" method="post" enctype="multipart/form-data" class="mb-3">
+                        @Html.AntiForgeryToken()
+                        <label for="archivoFotoPerfil" class="form-label small text-body-secondary mb-1">Foto de perfil (PNG o JPG, máx. 5 MB)</label>
+                        <div class="input-group input-group-sm">
+                            <input type="file" id="archivoFotoPerfil" name="archivo" accept=".png,.jpg,.jpeg,image/png,image/jpeg" class="form-control" required />
+                            <button type="submit" class="btn btn-outline-primary">Guardar</button>
+                        </div>
+                    </form>
+                }
 
                 <div class="border rounded-3 bg-body-tertiary p-3 mb-2">
                     <p class="small text-body-secondary mb-1">Nivel</p>

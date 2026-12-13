@@ -69,7 +69,8 @@ public sealed class UsuarioViewModel : IValidatableObject
     /*PROTECTED REGION END*/
 
     /*PROTECTED REGION ID(UsuarioViewModel_manual) ENABLED START*/
-    // Add custom properties and validation here.
+    public string? FotoPerfil { get; set; }
+
     private IEnumerable<ValidationResult> ValidateAdditional(ValidationContext validationContext)
     {
         yield break;

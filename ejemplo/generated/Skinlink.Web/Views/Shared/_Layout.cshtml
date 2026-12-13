@@ -89,6 +89,10 @@
                     <div class="d-flex flex-column flex-xl-row align-items-xl-center gap-2 gap-xl-3 pb-2 pb-xl-0">
                     @if (User.Identity?.IsAuthenticated == true)
                     {
+                        var fotoPerfilNav = User.GetFotoPerfil();
+                        var inicialNav = User.GetInicialUsuario();
+                        var nombreNav = User.GetNombreUsuario();
+
                         @if (saldoNav is not null)
                         {
                             <div class="d-none d-xl-block">@saldoNav</div>
@@ -96,12 +100,35 @@
                         <span class="navbar-text d-flex align-items-center gap-2 py-0">
                             @if (User.IsInRole(Roles.Usuario) || User.EsAdministrador())
                             {
-                                <a class="fw-medium link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover" asp-controller="Usuario" asp-action="Perfil" aria-current="@PaginaActual("Usuario", "Perfil")" title="Ver mi perfil">@User.GetNombreUsuario()</a>
+                                <a class="d-inline-flex align-items-center justify-content-center rounded-circle text-decoration-none overflow-hidden flex-shrink-0"
+                                   style="width: 2.25rem; height: 2.25rem;"
+                                   asp-controller="Usuario"
+                                   asp-action="Perfil"
+                                   aria-current="@PaginaActual("Usuario", "Perfil")"
+                                   aria-label="Ver perfil de @nombreNav"
+                                   title="@nombreNav · Ver mi perfil">
+                                    @if (!string.IsNullOrWhiteSpace(fotoPerfilNav))
+                                    {
+                                        <img src="@Url.Content("~/" + fotoPerfilNav.TrimStart('/'))"
+                                             alt="@nombreNav"
+                                             class="w-100 h-100 object-fit-cover rounded-circle border border-primary-subtle" />
+                                    }
+                                    else
+                                    {
+                                        <span class="d-inline-flex align-items-center justify-content-center w-100 h-100 rounded-circle bg-primary-subtle text-primary border border-primary-subtle fw-bold small">
+                                            @inicialNav
+                                        </span>
+                                    }
+                                </a>
                             }
                             else
                             {
                                 @* Cuenta suspendida: sin roles, no tiene acceso al perfil. *@
-                                <span class="fw-medium text-body-emphasis">@User.GetNombreUsuario()</span>
+                                <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-secondary-subtle text-secondary border border-secondary-subtle fw-bold small"
+                                      style="width: 2.25rem; height: 2.25rem;"
+                                      title="@nombreNav">
+                                    @inicialNav
+                                </span>
                             }
                             @if (User.EsAdministrador())
                             {

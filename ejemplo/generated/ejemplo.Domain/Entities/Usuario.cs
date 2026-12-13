@@ -19,6 +19,7 @@ public partial class Usuario
     public string Idioma { get; set; } = string.Empty;
     public bool Verificado { get; set; }
     public DateTime? FechaUltimaRecompensa { get; set; }
+    public string? FotoPerfil { get; set; }
     public Monedero Monedero { get; set; } = null!;
     public InventarioPrivado Inventario { get; set; } = null!;
     public IList<Venta> VentasPublicadas { get; set; } = new List<Venta>();

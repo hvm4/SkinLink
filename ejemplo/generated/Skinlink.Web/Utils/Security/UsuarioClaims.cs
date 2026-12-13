@@ -17,13 +17,14 @@ public static partial class HariaWebAuthentication
     {
         if (serverEntity is ejemplo.Domain.Entities.Usuario cuenta)
         {
-            // Id numérico de la cuenta, tomado de la entidad del servidor. Con el login por correo,
-            // el identificador del login (ClaimTypes.Name) es el correo y no el Id.
             claims.Add(new Claim(UsuarioClaimsExtensions.UsuarioIdClaim, cuenta.Id.ToString(CultureInfo.InvariantCulture)));
             claims.Add(new Claim(UsuarioClaimsExtensions.NombreUsuarioClaim, cuenta.NombreUsuario ?? string.Empty));
             claims.Add(new Claim(UsuarioClaimsExtensions.EstadoCuentaClaim, cuenta.Estado.ToString()));
+            if (!string.IsNullOrWhiteSpace(cuenta.FotoPerfil))
+            {
+                claims.Add(new Claim(UsuarioClaimsExtensions.FotoPerfilClaim, cuenta.FotoPerfil));
+            }
 
-            // Una cuenta suspendida inicia sesión pero sin ningún rol: solo ve la portada y puede cerrar sesión.
             if (cuenta.Estado != ejemplo.Domain.Enums.EstadoCuenta.Activo) return;
         }
 
@@ -43,9 +44,19 @@ public static class UsuarioClaimsExtensions
     public const string UsuarioIdClaim = "SkinlinkUsuarioId";
     public const string NombreUsuarioClaim = "SkinlinkNombreUsuario";
     public const string EstadoCuentaClaim = "SkinlinkEstadoCuenta";
+    public const string FotoPerfilClaim = "SkinlinkFotoPerfil";
 
     public static string GetNombreUsuario(this ClaimsPrincipal user) =>
         user.FindFirst(NombreUsuarioClaim)?.Value ?? user.Identity?.Name ?? string.Empty;
+
+    public static string? GetFotoPerfil(this ClaimsPrincipal user) =>
+        user.FindFirst(FotoPerfilClaim)?.Value;
+
+    public static string GetInicialUsuario(this ClaimsPrincipal user)
+    {
+        var nombre = user.GetNombreUsuario().Trim();
+        return string.IsNullOrEmpty(nombre) ? "?" : nombre[..1].ToUpperInvariant();
+    }
 
     public static bool EstaSuspendido(this ClaimsPrincipal user) =>
         user.FindFirst(EstadoCuentaClaim)?.Value == ejemplo.Domain.Enums.EstadoCuenta.Suspendido.ToString();

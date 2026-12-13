@@ -21,6 +21,7 @@ public static class UsuarioAssembler
             Idioma = entity.Idioma,
             Verificado = entity.Verificado,
             FechaUltimaRecompensa = entity.FechaUltimaRecompensa,
+            FotoPerfil = entity.FotoPerfil,
             MonederoId = entity.Monedero?.Id,
             MonederoLabel = entity.Monedero is null ? null : Convert.ToString(entity.Monedero.Id, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
             InventarioId = entity.Inventario?.Id,

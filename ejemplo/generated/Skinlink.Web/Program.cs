@@ -22,6 +22,14 @@ builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.C
         cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         cookie.Cookie.SameSite = SameSiteMode.Lax;
         cookie.SlidingExpiration = true;
+    })
+    .AddGoogle(google =>
+    {
+        google.ClientId = builder.Configuration["Authentication:Google:ClientId"]
+            ?? throw new InvalidOperationException("Falta configurar Authentication:Google:ClientId.");
+        google.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]
+            ?? throw new InvalidOperationException("Falta configurar Authentication:Google:ClientSecret.");
+        google.SignInScheme = Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme;
     });
 builder.Services.AddAuthorization();
 // HARIA-WEB: SECURITY END

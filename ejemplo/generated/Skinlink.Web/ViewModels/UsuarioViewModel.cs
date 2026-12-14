@@ -44,6 +44,9 @@ public sealed class UsuarioViewModel : IValidatableObject
     [DataType(DataType.Date)]
     public DateTime? FechaUltimaRecompensa { get; set; }
 
+    [UIHint("HariaReadOnly:Create,Edit")]
+    public string? FotoPerfil { get; set; }
+
     [Required(ErrorMessage = "Debes indicar {0}.")]
     [UIHint("HariaAssociation")]
     [Display(Name = "Monedero")]
@@ -69,8 +72,6 @@ public sealed class UsuarioViewModel : IValidatableObject
     /*PROTECTED REGION END*/
 
     /*PROTECTED REGION ID(UsuarioViewModel_manual) ENABLED START*/
-    public string? FotoPerfil { get; set; }
-
     private IEnumerable<ValidationResult> ValidateAdditional(ValidationContext validationContext)
     {
         yield break;

@@ -5,3 +5,7 @@ generated/InitializeDB/logs/
 generated/InitializeDB/*.db-shm
 generated/InitializeDB/*.db-wal
 generated/InitializeDB/ejemploBDD.pruebas.db*
+
+# Ficheros que suben los usuarios desde la web (fotos de perfil, imagenes de articulos).
+# Se crean al usarla; no forman parte del codigo.
+generated/Skinlink.Web/wwwroot/uploads/

@@ -47,6 +47,7 @@ public static class UsuarioAssembler
         entity.Idioma = model.Idioma;
         entity.Verificado = model.Verificado;
         entity.FechaUltimaRecompensa = model.FechaUltimaRecompensa;
+        entity.FotoPerfil = model.FotoPerfil;
     }
     /*PROTECTED REGION END*/
 

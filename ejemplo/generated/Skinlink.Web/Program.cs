@@ -13,7 +13,7 @@ Skinlink.Web.Utils.Localization.HariaWebLocalization.AddHariaWebLocalization(bui
 Skinlink.Web.Utils.Security.HariaWebClassSession.AddHariaWebClassSession(builder.Services);
 // HARIA-WEB: SECURITY BEGIN
 Skinlink.Web.Configuration.HariaApplicationRegistration.AddHariaApplication(builder.Services, builder.Configuration, builder.Environment);
-var autenticacion = builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
+builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(cookie =>
     {
         cookie.LoginPath = "/Account/Login";
@@ -23,21 +23,9 @@ var autenticacion = builder.Services.AddAuthentication(Microsoft.AspNetCore.Auth
         cookie.Cookie.SameSite = SameSiteMode.Lax;
         cookie.SlidingExpiration = true;
     });
-// El inicio de sesión con Google solo se activa si están configuradas las claves (user secrets);
-// sin ellas la web funciona con correo y contraseña.
-var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
-var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
-if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(googleClientSecret))
-{
-    autenticacion.AddGoogle(google =>
-    {
-        google.ClientId = googleClientId;
-        google.ClientSecret = googleClientSecret;
-        google.SignInScheme = Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme;
-    });
-}
 builder.Services.AddAuthorization();
 // HARIA-WEB: SECURITY END
+Skinlink.Web.Utils.Security.AccesoGoogleRegistro.AddAccesoGoogle(builder.Services, builder.Configuration);
 
 var app = builder.Build();
 // HARIA-WEB: LOCALIZATION MIDDLEWARE

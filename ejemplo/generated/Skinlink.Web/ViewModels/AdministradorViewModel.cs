@@ -47,6 +47,9 @@ public sealed class AdministradorViewModel : IValidatableObject
     [DataType(DataType.Date)]
     public DateTime? FechaUltimaRecompensa { get; set; }
 
+    [UIHint("HariaReadOnly:Create,Edit")]
+    public string? FotoPerfil { get; set; }
+
     [Required(ErrorMessage = "Debes indicar {0}.")]
     [UIHint("HariaAssociation")]
     [Display(Name = "Monedero")]

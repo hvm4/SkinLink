@@ -29,9 +29,13 @@ SkinLink/
         └── Skinlink.Web/            <- capa web ASP.NET Core MVC generada con HARIA Web
             ├── Controllers/manual      (acciones propias de los controladores)
             ├── Utils/manual, Utils/Security/manual
+            ├── ViewComponents/manual   (saldo del monedero en la barra)
             ├── ViewModels/Manual
             ├── Views/<Controlador>/    (vistas generadas y vistas propias)
-            └── wwwroot/css/site.css    (estilos de la guía de estilo)
+            └── wwwroot/
+                ├── css/site.css        (estilos de la guía de estilo)
+                ├── img/                (logo, portada, skins y cajas)
+                └── uploads/            (fotos de perfil e imágenes subidas; ignorado por git)
 ```
 
 ## Requisitos
@@ -99,7 +103,7 @@ Todo se crea con las operaciones reales del modelo, así que los saldos, comisio
 
 **Value objects:** `AtributosSkin`, `Moneda`.
 
-**Entidades:** `Usuario` (con `Login`), `Administrador` (hereda de `Usuario`), `Monedero`, `Transaccion`, `InventarioPrivado`, `ArticuloCatalogo`, `ActivoDigital`, `Favorito`, `Intercambio`, `Venta`, `ResenaVendedor`, `CajaMisteriosa`, `ProbabilidadDrop`, `ConfiguracionSistema`, `RegistroAuditoria`.
+**Entidades:** `Usuario` (con `Login` y foto de perfil opcional, `fotoPerfil`), `Administrador` (hereda de `Usuario`), `Monedero`, `Transaccion`, `InventarioPrivado`, `ArticuloCatalogo`, `ActivoDigital`, `Favorito`, `Intercambio`, `Venta`, `ResenaVendedor`, `CajaMisteriosa`, `ProbabilidadDrop`, `ConfiguracionSistema`, `RegistroAuditoria`.
 
 Todas las entidades tienen las operaciones CRUD generadas (`new`, `modify`, `destroy`, `readOID`, `readAll`).
 
@@ -135,7 +139,7 @@ Todas las entidades tienen las operaciones CRUD generadas (`new`, `modify`, `des
 | Venta | `procesarCompraSkin` | Transfiere el activo y los saldos entre comprador y vendedor |
 | Usuario | `reclamarRecompensaDiaria` | Entrega una skin y suma experiencia |
 | Intercambio | `iniciarIntercambio` / `aceptarIntercambio` / `cancelarIntercambio` | Ciclo completo de una propuesta de intercambio |
-| CajaMisteriosa | `abrirCajaSorpresa` | Cobra la apertura y entrega un activo según probabilidades |
+| CajaMisteriosa | `abrirCajaSorpresa` | Cobra la apertura y entrega un activo según probabilidades. Las cajas gratuitas se rechazan: solo se abren con la recompensa diaria |
 | Monedero | `depositarFondos` | Acredita un pago confirmado (sin referencias repetidas) |
 | Monedero | `retirarSaldoWallet` | Retirada con usuario verificado, mínimo y límite diario |
 
@@ -169,6 +173,17 @@ Los roles se asignan al iniciar sesión en `Utils/Security/UsuarioClaims.cs` (pu
 - El login es con el **correo** y la contraseña (operación `login` del modelo con `p_correo`).
 - **La pantalla de login muestra la etiqueta "id" en el campo del correo, y se ha dejado así a propósito.** `Views/Account/Login.cshtml` y `ViewModels/LoginViewModel.cs` los genera HARIA Web enteros, sin ninguna región protegida: la etiqueta sale de la propiedad `Id` del modelo de login generado. Si se cambiara a mano, la siguiente regeneración de la web lo sobrescribiría y habría que repetirlo cada vez, con el riesgo de que alguien del grupo regenere y el cambio se pierda sin que nadie lo note. El campo acepta el correo y el login funciona; solo es el texto de la etiqueta.
 - Los roles van en la cookie: si se suspende a alguien con la sesión abierta, pierde el acceso al volver a iniciar sesión.
+- **Inicio de sesión con Google** (opcional): se suma al login del modelo, que sigue igual. Si la cuenta de Google no existe en SkinLink, se crea un `Usuario` con su correo, monedero e inventario (`CuentaNueva`).
+  - `Utils/Security/manual/AccesoGoogleRegistro.cs` registra Google en `Program.cs` (línea fuera de los bloques de HARIA Web, que se conservan al regenerar) **solo si existen las claves**. Sin claves, la web arranca igual y no se muestra el botón.
+  - `Controllers/manual/AccesoGoogleController.cs` (`Entrar` y `Respuesta`) y `Views/Shared/_AccesoGoogle.cshtml`, que `_Layout.cshtml` añade debajo del formulario de login. Así `AccountController` y `Login.cshtml` quedan tal como los genera HARIA Web.
+  - Las claves **nunca se suben al repositorio**: cada miembro las guarda en sus *user secrets* (se comparten por privado). En Google Cloud, el URI de redirección es `https://localhost:7046/signin-google` y, mientras la app esté en modo de prueba, solo entran las cuentas añadidas como usuarios de prueba.
+
+    ```powershell
+    cd generated/Skinlink.Web
+    dotnet user-secrets set "Authentication:Google:ClientId" "<ClientId>"
+    dotnet user-secrets set "Authentication:Google:ClientSecret" "<ClientSecret>"
+    ```
+- **Foto de perfil**: `Usuario.fotoPerfil` (atributo opcional del `.tdm`, fuera de `new` y `modify`). Se sube en el perfil (`Controllers/manual/UsuarioController.FotoPerfil.cs`, PNG o JPG de hasta 5 MB) a `wwwroot/uploads/perfiles/` y se muestra en el perfil y en la barra. Al cambiarla se borra la anterior y se renueva la cookie para que la barra la muestre al momento.
 - **Portada según el rol**: la decide `HomeController.Index`. El administrador ve `Views/Home/Index.cshtml` tal como lo genera HARIA Web (panel `_BusinessNavigation`) y el resto ve `Views/Home/Inicio.cshtml`, que muestra `_InicioUsuario`. Así `Index.cshtml` no se toca y regenerar la portada no rompe nada.
 
 ## Páginas de social y sistema (Skinlink.Web)
@@ -219,6 +234,12 @@ La parte visual sigue la guía de estilo del grupo y los mockups de Figma, con *
 
 `site.css` y `_Layout.cshtml` no llevan cabecera de HARIA Web, así que no se regeneran.
 
+### Barra, imágenes y errores
+
+- **Saldo en la barra**: `ViewComponents/manual/SaldoMonederoViewComponent.cs` lee el monedero del usuario en cada página. No se muestra al administrador ni a cuentas suspendidas, y si falla no rompe la página.
+- **Imágenes de skins y cajas**: `Utils/manual/ImagenesDominio.cs`. Una skin usa su imagen (`Imagen` del activo, sembrada o subida) o la de reserva de su rareza (`img/skins/placeholder-<rareza>.jpg`). Las cajas no guardan imagen en el modelo: se busca `img/cajas/<nombre>.jpg` y, si no está, `img/cajas/placeholder.jpg`.
+- **Página 404 y errores**: `Program.cs` usa `UseStatusCodePagesWithReExecute("/Home/ErrorStatus", "?code={0}")`. Un 404 muestra `Views/Shared/NotFound.cshtml` y cualquier otro código, `Error.cshtml`.
+
 ### Normas para las vistas
 
 - **Primero móvil**: las clases sin prefijo son para móvil y se amplía con `sm`/`md`/`lg`/`xl`. Se prueba a 375, 768 y 1280 px.
@@ -234,10 +255,10 @@ Las pantallas propias que aún no se han rehecho siguen la tarjeta de las vistas
 
 | Mockup | Motivo |
 |---|---|
-| "Continuar con Steam" y "¿Olvidaste tu contraseña?" | La aplicación no tiene login con Steam ni recuperación de contraseña |
-| Textos y composición de Iniciar sesión y Acceso denegado | `Account/Login.cshtml`, `Account/AccessDenied.cshtml` y `AccountController` son de HARIA Web y no tienen regiones protegidas: cualquier cambio se perdería al regenerar |
-| Saldo, notificaciones y avatar en la barra | El saldo no va en la sesión y no hay notificaciones ni foto de perfil |
-| "Recomendado para ti" y cajas destacadas en la portada | Requieren una operación de recomendación (pendiente en el modelo) e imágenes de las skins |
+| "Continuar con Steam" y "¿Olvidaste tu contraseña?" | No hay login con Steam ni recuperación de contraseña. En su lugar está el acceso con Google |
+| Textos y composición de Iniciar sesión y Acceso denegado | `Account/Login.cshtml`, `Account/AccessDenied.cshtml` y `AccountController` son de HARIA Web y no tienen regiones protegidas: cualquier cambio se perdería al regenerar. El botón de Google se añade desde `_Layout.cshtml`, sin tocarlos |
+| Notificaciones en la barra | No hay entidad `Notificacion` en el modelo. El saldo y la foto de perfil sí están |
+| "Recomendado para ti" en la portada | Requiere una operación de recomendación (pendiente en el modelo) |
 | Canje de XP por recompensas en Bonificación diaria | La bonificación del modelo es abrir una caja gratuita y sumar 25 XP; no existe un saldo de XP canjeable |
 | Barra inferior de pestañas en móvil | La navegación móvil es el menú hamburguesa de la barra superior |
 
@@ -274,7 +295,17 @@ Las pantallas propias que aún no se han rehecho siguen la tarjeta de las vistas
 - Tras cambiar `ejemplo.tdm`: regenerar con HARIA, ejecutar `InitializeDB` y lanzar `dotnet test` antes de subir los cambios. Las pruebas usan `InitializeDB/ejemploBDD.pruebas.db` (fichero ignorado por git); si el modelo cambia, se borra y la prueba lo vuelve a crear.
 - Si una región protegida desaparece del modelo, HARIA guarda su código en `generated/.haria/orphans`.
 
+### Lo que hay que saber de HARIA Web
+
+- Los ficheros con la cabecera `HARIA-WEB GENERATED sha256:...` se regeneran. Si se edita uno a mano fuera de sus regiones, HARIA Web lo detecta como personalizado y **deja de generar lo que depende de él** ("Customized support code was preserved"). Por eso `AccountController` y `Login.cshtml` se dejan intactos.
+- En `Controllers/manual/*.Manual.cs`, HARIA Web rehace la **firma** de cada acción y solo conserva el cuerpo de las regiones. No se añaden parámetros a la firma: si una acción necesita un dato más (por ejemplo `returnUrl` en `EditarPrecio` y `CancelarVenta`), se lee dentro de la región con `Request.Form["returnUrl"]`.
+- Las **acciones propias** no van en los `*.Manual.cs`, sino en otro fichero `partial` del mismo controlador (`VentaController.PonerALaVenta.cs`, `UsuarioController.FotoPerfil.cs`…), que HARIA Web no toca.
+- En `Program.cs` solo se regeneran los bloques `HARIA-WEB: ... BEGIN/END`; las líneas propias se ponen fuera de ellos.
+- Si un atributo nuevo del `.tdm` ya existía a mano en una región de un ViewModel, hay que quitarlo de la región antes de regenerar (si no: "Duplicate member after merge").
+
 ## Entrega
+
+Las fotos de perfil y demás ficheros subidos desde la web (`wwwroot/uploads/`) no van en el repositorio ni en la entrega.
 
 El `.zip` contiene `ejemplo.tdm`, `SkinLink.sln` (la solución que incluye la web) y la carpeta `generated` completa, sin `bin` ni `obj`. Desde `ejemplo`:
 
@@ -293,6 +324,7 @@ dotnet clean generated/Skinlink.Web/Skinlink.Web.csproj
 Get-ChildItem generated -Directory -Recurse -Include bin,obj | Remove-Item -Recurse -Force
 Remove-Item generated\InitializeDB\logs -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item generated\InitializeDB\ejemploBDD.pruebas.db* -Force -ErrorAction SilentlyContinue
+Remove-Item generated\Skinlink.Web\wwwroot\uploads -Recurse -Force -ErrorAction SilentlyContinue
 
 # 4) Comprimir
 Compress-Archive -Path ejemplo.tdm, SkinLink.sln, generated -DestinationPath ..\..\SkinLink_entrega.zip -Force

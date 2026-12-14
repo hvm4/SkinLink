@@ -29,6 +29,7 @@ public partial class UsuarioController
     {
     /*PROTECTED REGION ID(UsuarioController_SumarExperiencia_POST_body) ENABLED START*/
 
+
         try
         {
             await _usuarioService.SumarExperienciaAsync(p_oid, p_puntos);
@@ -51,6 +52,7 @@ public partial class UsuarioController
     public async Task<IActionResult> SuspenderCuentaUsuario(int p_oid)
     {
     /*PROTECTED REGION ID(UsuarioController_SuspenderCuentaUsuario_POST_body) ENABLED START*/
+
 
         try
         {
@@ -78,6 +80,7 @@ public partial class UsuarioController
     {
     /*PROTECTED REGION ID(UsuarioController_VerificarUsuario_POST_body) ENABLED START*/
 
+
         try
         {
             // RF-29: la operación y su registro de auditoría van en una única transacción.
@@ -97,11 +100,12 @@ public partial class UsuarioController
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(UsuarioController_ReclamarRecompensaDiaria_POST_attributes) START*/
+    /*PROTECTED REGION ID(UsuarioController_ReclamarRecompensaDiaria_POST_attributes) ENABLED START*/
     /*PROTECTED REGION END*/
     public async Task<IActionResult> ReclamarRecompensaDiaria(int p_oid, int p_caja_oid)
     {
     /*PROTECTED REGION ID(UsuarioController_ReclamarRecompensaDiaria_POST_body) ENABLED START*/
+
 
         // La recompensa diaria solo la reclama el propio usuario para sí mismo.
         if (User.GetUsuarioId() != p_oid) return Forbid();
@@ -125,87 +129,4 @@ public partial class UsuarioController
         }
     /*PROTECTED REGION END*/
     }
-
-    /*PROTECTED REGION ID(UsuarioController_custom_actions) ENABLED START*/
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CambiarFotoPerfil(IFormFile? archivo)
-    {
-        var usuarioId = User.GetUsuarioId();
-        if (usuarioId is not int id) return Forbid();
-
-        if (archivo is null || archivo.Length == 0)
-        {
-            TempData["Error"] = "Selecciona una imagen válida.";
-            return RedirectToAction(nameof(Perfil));
-        }
-
-        const long maxBytes = 5 * 1024 * 1024;
-        if (archivo.Length > maxBytes)
-        {
-            TempData["Error"] = "La imagen no puede superar los 5 MB.";
-            return RedirectToAction(nameof(Perfil));
-        }
-
-        var extension = Path.GetExtension(archivo.FileName).ToLowerInvariant();
-        var extensionesPermitidas = new[] { ".png", ".jpg", ".jpeg" };
-        var tiposPermitidos = new[] { "image/png", "image/jpeg" };
-
-        if (!extensionesPermitidas.Contains(extension) || !tiposPermitidos.Contains(archivo.ContentType.ToLowerInvariant()))
-        {
-            TempData["Error"] = "Solo se permiten imágenes PNG o JPG.";
-            return RedirectToAction(nameof(Perfil));
-        }
-
-        try
-        {
-            var env = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
-            var carpetaRelativa = Path.Combine("uploads", "perfiles");
-            var carpetaFisica = Path.Combine(env.WebRootPath, carpetaRelativa);
-            Directory.CreateDirectory(carpetaFisica);
-
-            var nombreArchivo = $"{id}_{Guid.NewGuid():N}{extension}";
-            var rutaFisica = Path.Combine(carpetaFisica, nombreArchivo);
-
-            await using (var stream = new FileStream(rutaFisica, FileMode.Create))
-            {
-                await archivo.CopyToAsync(stream);
-            }
-
-            await using var unitOfWork = _formUnitOfWorkFactory.Create();
-            var cuenta = await unitOfWork.UsuarioRepository.ReadAsync(id);
-            if (cuenta is null)
-            {
-                if (System.IO.File.Exists(rutaFisica)) System.IO.File.Delete(rutaFisica);
-                return NotFound();
-            }
-
-            if (!string.IsNullOrWhiteSpace(cuenta.FotoPerfil))
-            {
-                var anteriorFisica = Path.Combine(
-                    env.WebRootPath,
-                    cuenta.FotoPerfil.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-                if (System.IO.File.Exists(anteriorFisica))
-                {
-                    System.IO.File.Delete(anteriorFisica);
-                }
-            }
-
-            cuenta.FotoPerfil = $"uploads/perfiles/{nombreArchivo}";
-            await unitOfWork.UsuarioRepository.SaveAsync(cuenta);
-
-            var claseDominio = User.EsAdministrador() ? "Administrador" : "Usuario";
-            await HariaWebAuthentication.SignInAsync(HttpContext, claseDominio, cuenta.Id, cuenta);
-            HttpContext.Session.SetUser(UsuarioAssembler.ToViewModel(cuenta));
-
-            TempData["Exito"] = "Tu foto de perfil se ha actualizado.";
-        }
-        catch (Exception error) when (error is not OperationCanceledException)
-        {
-            TempData["Error"] = this.MensajeDeError(error);
-        }
-
-        return RedirectToAction(nameof(Perfil));
-    }
-    /*PROTECTED REGION END*/
 }

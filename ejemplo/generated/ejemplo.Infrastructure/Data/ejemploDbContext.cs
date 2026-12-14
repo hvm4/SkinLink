@@ -77,6 +77,9 @@ public sealed class ejemploDbContext : DbContext
                 .HasColumnName("fechaUltimaRecompensa")
                 .HasColumnType("date")
                 .IsRequired(false);
+            entity.Property(e => e.FotoPerfil)
+                .HasColumnName("fotoPerfil")
+                .IsRequired(false);
         });
 
         modelBuilder.Entity<Administrador>(entity =>

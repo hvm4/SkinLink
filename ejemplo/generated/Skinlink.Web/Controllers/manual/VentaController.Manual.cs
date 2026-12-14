@@ -57,9 +57,11 @@ public partial class VentaController
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(VentaController_EditarPrecio_POST_attributes) START*/
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> EditarPrecio(int p_oid, Moneda p_nuevoPrecio, string? returnUrl = null)
+    public async Task<IActionResult> EditarPrecio(int p_oid, Moneda p_nuevoPrecio)
     {
     /*PROTECTED REGION ID(VentaController_EditarPrecio_POST_body) ENABLED START*/
+        // returnUrl llega del formulario; no va en la firma porque HARIA Web la regenera.
+        var returnUrl = Request.Form["returnUrl"].ToString();
 
         if (!await CompraventaWebHelper.PuedeGestionarVentaAsync(_formUnitOfWorkFactory, User, p_oid))
             return Forbid();
@@ -88,9 +90,11 @@ public partial class VentaController
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(VentaController_CancelarVenta_POST_attributes) START*/
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> CancelarVenta(int p_oid, string? returnUrl = null)
+    public async Task<IActionResult> CancelarVenta(int p_oid)
     {
     /*PROTECTED REGION ID(VentaController_CancelarVenta_POST_body) ENABLED START*/
+        // returnUrl llega del formulario; no va en la firma porque HARIA Web la regenera.
+        var returnUrl = Request.Form["returnUrl"].ToString();
 
         if (!await CompraventaWebHelper.PuedeGestionarVentaAsync(_formUnitOfWorkFactory, User, p_oid))
             return Forbid();

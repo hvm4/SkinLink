@@ -1,8 +1,6 @@
-using System.Security.Claims;
-using ejemplo.Domain.Enums;
+// HARIA-WEB GENERATED sha256:dcae23faa6fbe41d5727847b469d73021add38d40d755bd7bfde8213251b9ab3
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Skinlink.Web.Assemblers;
@@ -20,10 +18,8 @@ public sealed class AccountController : Controller
         _UsuarioService = UsuarioService;
         _factory = factory;
     }
-
     [AllowAnonymous, HttpGet]
     public IActionResult Login(string? returnUrl = null) => View(new LoginViewModel { ReturnUrl = returnUrl });
-
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
@@ -39,6 +35,7 @@ public sealed class AccountController : Controller
         {
             case "Usuario":
             {
+
                 var token = await _UsuarioService.LoginAsync(rawIdentifier, model.Password);
                 if (string.IsNullOrWhiteSpace(token)) break;
                 await using var unit = _factory.Create();
@@ -53,72 +50,6 @@ public sealed class AccountController : Controller
         ModelState.AddModelError(string.Empty, "Credenciales incorrectas.");
         return View(model);
     }
-
-    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
-    public IActionResult GoogleLogin(string? returnUrl = null)
-    {
-        var redirectUrl = Url.Action(nameof(GoogleResponse), "Account", new { returnUrl });
-        var properties = new AuthenticationProperties { RedirectUri = redirectUrl };
-        return Challenge(properties, GoogleDefaults.AuthenticationScheme);
-    }
-
-    [AllowAnonymous, HttpGet]
-    public async Task<IActionResult> GoogleResponse(string? returnUrl = null)
-    {
-        var authResult = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        if (!authResult.Succeeded || authResult.Principal is null)
-        {
-            TempData["Error"] = "No se pudo completar el inicio de sesión con Google.";
-            return RedirectToAction(nameof(Login), new { returnUrl });
-        }
-
-        var correo = authResult.Principal.FindFirstValue(ClaimTypes.Email)?.Trim();
-        if (string.IsNullOrWhiteSpace(correo))
-        {
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            TempData["Error"] = "Google no ha proporcionado una dirección de correo electrónico.";
-            return RedirectToAction(nameof(Login), new { returnUrl });
-        }
-
-        var nombreGoogle = authResult.Principal.FindFirstValue(ClaimTypes.Name)?.Trim();
-        if (string.IsNullOrWhiteSpace(nombreGoogle))
-        {
-            nombreGoogle = correo.Split('@')[0];
-        }
-
-        await using var unit = _factory.Create();
-        var usuarios = await unit.UsuarioRepository.ReadAllAsync();
-        var entity = usuarios.FirstOrDefault(u =>
-            string.Equals(u.Correo?.Trim(), correo, StringComparison.OrdinalIgnoreCase));
-
-        if (entity is null)
-        {
-            // Primera vez que accede con Google: se crea su cuenta con monedero e inventario vacíos.
-            var contrasenaAleatoria = Guid.NewGuid().ToString("N") + "Aa1!";
-            entity = await _UsuarioService.NewAsync(
-                nombreGoogle,
-                correo,
-                contrasenaAleatoria,
-                DateTime.Today.AddYears(-18),
-                EstadoCuenta.Activo,
-                1,
-                0,
-                DateTime.UtcNow,
-                true,
-                "es",
-                true,
-                CuentaNueva.Monedero(),
-                CuentaNueva.Inventario());
-
-            TempData["Exito"] = $"¡Bienvenido a SkinLink, {entity.NombreUsuario}! Tu cuenta se ha creado con Google.";
-        }
-
-        await HariaWebAuthentication.SignInAsync(HttpContext, "Usuario", entity.Id, entity);
-        HttpContext.Session.SetUser(UsuarioAssembler.ToViewModel(entity));
-
-        return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl!) : RedirectToAction("Index", "Home");
-    }
-
     [Authorize, HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
@@ -126,7 +57,6 @@ public sealed class AccountController : Controller
         HttpContext.Session.ClearClasses();
         return RedirectToAction(nameof(Login));
     }
-
     [AllowAnonymous, HttpGet]
     public IActionResult AccessDenied() => View();
 }

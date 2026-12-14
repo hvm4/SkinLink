@@ -22,6 +22,7 @@ public static class AdministradorAssembler
             Idioma = entity.Idioma,
             Verificado = entity.Verificado,
             FechaUltimaRecompensa = entity.FechaUltimaRecompensa,
+            FotoPerfil = entity.FotoPerfil,
             MonederoId = entity.Monedero?.Id,
             MonederoLabel = entity.Monedero is null ? null : Convert.ToString(entity.Monedero.Id, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
             InventarioId = entity.Inventario?.Id,
@@ -48,6 +49,7 @@ public static class AdministradorAssembler
         entity.Idioma = model.Idioma;
         entity.Verificado = model.Verificado;
         entity.FechaUltimaRecompensa = model.FechaUltimaRecompensa;
+        entity.FotoPerfil = model.FotoPerfil;
     }
     /*PROTECTED REGION END*/
 

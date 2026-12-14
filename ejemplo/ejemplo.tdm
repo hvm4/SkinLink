@@ -79,6 +79,7 @@ ConceptualModel SkinLink {
             private idioma : String (1, 1);
             private verificado : Boolean (1, 1);
             private fechaUltimaRecompensa : Date (0, 1);
+            private fotoPerfil : String (0, 1);
         }
         
         operations

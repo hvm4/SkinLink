@@ -325,7 +325,7 @@ public partial class ActivoDigitalController : Controller
     /*PROTECTED REGION ID(ActivoDigitalController_FiltrarActivosPorColeccion_GET_attributes) ENABLED START*/
     [AllowAnonymous]
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> FiltrarActivosPorColeccion(string? p_coleccion)
+    public async Task<IActionResult> FiltrarActivosPorColeccion(string p_coleccion)
     {
     /*PROTECTED REGION ID(ActivoDigitalController_FiltrarActivosPorColeccion_GET_body) ENABLED START*/
 

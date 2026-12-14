@@ -1,7 +1,9 @@
 @model Skinlink.Web.ViewModels.LoginViewModel
+@inject Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider EsquemasDeAutenticacion
 
 @{
     ViewData["Title"] = "Iniciar sesión";
+    var googleDisponible = await EsquemasDeAutenticacion.GetSchemeAsync("Google") is not null;
 }
 
 <div class="row justify-content-center">
@@ -11,7 +13,7 @@
                 <div class="text-center mb-4">
                     <span class="badge text-bg-primary-subtle text-primary-emphasis mb-3">Acceso seguro</span>
                     <h1 class="h3 mb-2">Bienvenido</h1>
-                    <p class="text-body-secondary mb-0">Accede con tu cuenta de SkinLink o con Google.</p>
+                    <p class="text-body-secondary mb-0">@(googleDisponible ? "Accede con tu cuenta de SkinLink o con Google." : "Accede con tu cuenta de SkinLink.")</p>
                 </div>
 
                 <partial name="_MensajesOperacion" />
@@ -34,6 +36,8 @@
                     <button type="submit" class="btn btn-primary btn-lg w-100">Iniciar sesión</button>
                 </form>
 
+                @if (googleDisponible)
+                {
                 <div class="d-flex align-items-center my-3">
                     <hr class="flex-grow-1 m-0" />
                     <span class="px-3 small text-body-secondary">o</span>
@@ -53,6 +57,7 @@
                         <span>Continuar con Google</span>
                     </button>
                 </form>
+                }
 
                 <p class="mt-4 mb-0 text-center">
                     <a asp-controller="Usuario" asp-action="Register">Crear cuenta con correo</a>

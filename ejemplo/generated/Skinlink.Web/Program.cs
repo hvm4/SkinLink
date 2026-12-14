@@ -13,7 +13,7 @@ Skinlink.Web.Utils.Localization.HariaWebLocalization.AddHariaWebLocalization(bui
 Skinlink.Web.Utils.Security.HariaWebClassSession.AddHariaWebClassSession(builder.Services);
 // HARIA-WEB: SECURITY BEGIN
 Skinlink.Web.Configuration.HariaApplicationRegistration.AddHariaApplication(builder.Services, builder.Configuration, builder.Environment);
-builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
+var autenticacion = builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(cookie =>
     {
         cookie.LoginPath = "/Account/Login";
@@ -22,15 +22,20 @@ builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.C
         cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         cookie.Cookie.SameSite = SameSiteMode.Lax;
         cookie.SlidingExpiration = true;
-    })
-    .AddGoogle(google =>
+    });
+// El inicio de sesión con Google solo se activa si están configuradas las claves (user secrets);
+// sin ellas la web funciona con correo y contraseña.
+var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
+var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
+if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(googleClientSecret))
+{
+    autenticacion.AddGoogle(google =>
     {
-        google.ClientId = builder.Configuration["Authentication:Google:ClientId"]
-            ?? throw new InvalidOperationException("Falta configurar Authentication:Google:ClientId.");
-        google.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]
-            ?? throw new InvalidOperationException("Falta configurar Authentication:Google:ClientSecret.");
+        google.ClientId = googleClientId;
+        google.ClientSecret = googleClientSecret;
         google.SignInScheme = Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme;
     });
+}
 builder.Services.AddAuthorization();
 // HARIA-WEB: SECURITY END
 

@@ -11,8 +11,10 @@
     int? vendedorId = ViewBag.VendedorId as int?;
     string vendedorNombre = ViewBag.VendedorNombre as string ?? "SkinLink Market";
     bool vendedorVerificado = ViewBag.VendedorVerificado is true;
-    double vendedorValoracion = ViewBag.VendedorValoracion is double val ? val : 5.0;
+    int vendedorResenas = ViewBag.VendedorTotalResenas is int tr ? tr : 0;
+    double vendedorValoracion = ViewBag.VendedorValoracion is double val ? val : 0.0;
     int vendedorVentas = ViewBag.VendedorTotalVentas is int tv ? tv : 0;
+    int estrellasLlenas = vendedorResenas > 0 ? (int)Math.Clamp(Math.Round(vendedorValoracion), 0, 5) : 0;
 
     double precioMostrar = ViewBag.PrecioMostrar is double pm ? pm : Model.PrecioEstimadoValor;
     string divisaMostrar = ViewBag.DivisaMostrar as string ?? (string.IsNullOrWhiteSpace(Model.PrecioEstimadoDivisa) ? "EUR" : Model.PrecioEstimadoDivisa);
@@ -56,18 +58,18 @@
         color: #FFFFFF;
     }
     .sl-btn-buy {
-        background-color: #161D27;
-        border: 1px solid #2E3A4D;
-        color: #FFFFFF;
+        background-color: #FF7A1A;
+        border: 1px solid #FF7A1A;
+        color: #0C1118;
         border-radius: 0.85rem;
-        font-weight: 600;
+        font-weight: 700;
         font-size: 1.15rem;
         padding: 1rem 1.5rem;
         transition: all .15s ease;
     }
     .sl-btn-buy:hover {
-        background-color: #FF7A1A;
-        border-color: #FF7A1A;
+        background-color: #E5680F;
+        border-color: #E5680F;
         color: #0C1118;
     }
     .sl-stage-bg {
@@ -103,16 +105,6 @@
                 <img src="@Url.Content("~/" + ImagenesDominio.Skin(Model.Imagen, Model.AtributosRareza))"
                      alt="@Model.Nombre"
                      class="object-fit-contain p-3" />
-
-                @* Etiqueta superior izquierda estilo visor *@
-                <div class="position-absolute top-0 start-0 p-3 d-none d-sm-block" style="pointer-events:none;">
-                    <span class="badge @TextosDominio.ClaseRareza(Model.AtributosRareza) bg-opacity-75 mb-1">
-                        @TextosDominio.Rareza(Model.AtributosRareza)
-                    </span>
-                    <div class="small text-light opacity-75">
-                        @TextosDominio.Condicion(Model.AtributosCondicion) · #@Model.AtributosPatron
-                    </div>
-                </div>
             </div>
 
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -146,8 +138,14 @@
                 <h2 class="h4 mb-0 text-body-emphasis">Vendedor</h2>
                 @if (vendedorId is int vid)
                 {
-                    <a asp-controller="Usuario" asp-action="Details" asp-route-id="@vid" class="sl-accent-orange text-decoration-none fw-semibold small">
-                        Ver perfil
+                    <a asp-controller="ResenaVendedor" asp-action="FiltrarResenasVisiblesPorVendedor" asp-route-p_vendedorId="@vid" class="sl-accent-orange text-decoration-none fw-semibold small">
+                        Ver reseñas
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="ResenaVendedor" asp-action="FiltrarResenasVisiblesPorVendedor" class="sl-accent-orange text-decoration-none fw-semibold small">
+                        Ver reseñas
                     </a>
                 }
             </div>
@@ -161,13 +159,38 @@
             </div>
 
             <div class="d-flex flex-wrap align-items-center gap-2 small mb-2">
-                <span class="sl-accent-orange fw-bold">@vendedorValoracion.ToString("0.00") / 5,00</span>
-                <span class="sl-accent-orange" aria-hidden="true">★★★★★</span>
-                <span class="text-body-secondary">· @vendedorVentas.ToString("N0") ventas</span>
+                @if (vendedorResenas > 0)
+                {
+                    <span class="sl-accent-orange fw-bold">@vendedorValoracion.ToString("0.00") / 5,00</span>
+                    <span aria-label="@vendedorValoracion.ToString("0.00") de 5 estrellas">
+                        @for (int i = 1; i <= 5; i++)
+                        {
+                            if (i <= estrellasLlenas)
+                            {
+                                <span class="sl-accent-orange">★</span>
+                            }
+                            else
+                            {
+                                <span class="text-body-secondary opacity-50">★</span>
+                            }
+                        }
+                    </span>
+                    <span class="text-body-secondary">(@vendedorResenas @(vendedorResenas == 1 ? "reseña" : "reseñas"))</span>
+                }
+                else
+                {
+                    <span class="text-body-secondary fw-semibold">Sin valoraciones</span>
+                    <span class="text-body-secondary opacity-50" aria-hidden="true">★★★★★</span>
+                }
+                <span class="text-body-secondary">· @vendedorVentas.ToString("N0") @(vendedorVentas == 1 ? "venta" : "ventas")</span>
             </div>
 
             <p class="small text-body-secondary mb-0">
-                @(vendedorVerificado ? "Identidad verificada" : "Cuenta activa") · 99,7% de entregas correctas
+                @(vendedorVerificado ? "Identidad verificada" : "Cuenta activa")
+                ·
+                @(vendedorVentas > 0
+                    ? $"{vendedorVentas:N0} {(vendedorVentas == 1 ? "operación completada" : "operaciones completadas")}"
+                    : "Sin ventas registradas todavía")
             </p>
         </section>
     </div>
@@ -311,6 +334,7 @@
                 </a>
             }
         </div>
+    </div>
 </div>
 
 @* FILA INFERIOR: Historial de precios *@

@@ -191,9 +191,10 @@ public partial class ActivoDigitalController
             ? new List<ResenaVendedor>()
             : todasResenas.Where(r => r.Vendedor?.Id == propietario.Id && !r.Oculta).ToList();
 
+        ViewBag.VendedorTotalResenas = resenasVendedor.Count;
         ViewBag.VendedorValoracion = resenasVendedor.Count > 0
             ? resenasVendedor.Average(r => r.Puntuacion)
-            : 5.0;
+            : 0.0;
         ViewBag.VendedorTotalVentas = propietario is null
             ? 0
             : todasVentas.Count(v => v.Vendedor?.Id == propietario.Id && v.EstadoVenta == EstadoVenta.Completada);

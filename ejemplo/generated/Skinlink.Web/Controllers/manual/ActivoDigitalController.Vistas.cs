@@ -13,22 +13,37 @@ public partial class ActivoDigitalController
 {
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> Buscar(string? p_nombre = null)
+    public async Task<IActionResult> Buscar(string? p_nombre = null, bool p_soloEnVenta = false)
     {
         var model = NuevaBusqueda();
         var todos = await _activoDigitalService.ReadAllAsync();
+        IEnumerable<ActivoDigital> filtrados = todos;
+
+        var partesFiltro = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(p_nombre))
         {
             var termino = p_nombre.Trim();
             model.Nombre = termino;
-            var filtrados = todos.Where(a =>
+            filtrados = filtrados.Where(a =>
                 !string.IsNullOrWhiteSpace(a.Nombre) &&
                 a.Nombre.Contains(termino, StringComparison.OrdinalIgnoreCase));
-            return await MostrarBusquedaAsync(model, $"Nombre: «{termino}»", filtrados);
+            partesFiltro.Add($"Nombre: «{termino}»");
         }
 
-        return await MostrarBusquedaAsync(model, "Todos los activos", todos);
+        if (p_soloEnVenta)
+        {
+            filtrados = filtrados.Where(a => a.EnVenta);
+            partesFiltro.Add("En venta en el mercado");
+        }
+
+        ViewBag.SoloEnVenta = p_soloEnVenta;
+
+        var etiquetaFiltro = partesFiltro.Count > 0
+            ? string.Join(" · ", partesFiltro)
+            : "Todos los activos";
+
+        return await MostrarBusquedaAsync(model, etiquetaFiltro, filtrados);
     }
 
     [HttpGet]
@@ -179,8 +194,9 @@ public partial class ActivoDigitalController
 
         var modelo = ActivoDigitalAssembler.ToViewModel(activo);
         var propietario = activo.Inventario?.Usuario;
-        var ventaActiva = todasVentas.FirstOrDefault(v =>
-            v.ActivoDigital?.Id == id && v.EstadoVenta == EstadoVenta.Disponible);
+        var ventaActiva = activo.EnVenta
+            ? todasVentas.FirstOrDefault(v => v.ActivoDigital?.Id == id && v.EstadoVenta == EstadoVenta.Disponible)
+            : null;
 
         // Datos del vendedor / propietario
         ViewBag.VendedorId = propietario?.Id;

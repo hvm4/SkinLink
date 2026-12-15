@@ -18,7 +18,7 @@
 
     double precioMostrar = ViewBag.PrecioMostrar is double pm ? pm : Model.PrecioEstimadoValor;
     string divisaMostrar = ViewBag.DivisaMostrar as string ?? (string.IsNullOrWhiteSpace(Model.PrecioEstimadoDivisa) ? "EUR" : Model.PrecioEstimadoDivisa);
-    int? ventaActivaId = ViewBag.VentaActivaId as int? ?? Model.VentaId;
+    int? ventaActivaId = Model.EnVenta ? ViewBag.VentaActivaId as int? : null;
     double diffMercado = ViewBag.DiferenciaMercado is double dm ? dm : 0.0;
 
     double historialMin = ViewBag.HistorialMin is double hMin ? hMin : precioMostrar;
@@ -195,14 +195,20 @@
         </section>
     </div>
 
-    @* COLUMNA DERECHA: Cabecera/Precio + Datos + Comprar Ya *@
+    @* COLUMNA DERECHA: Cabecera/Precio + Datos + CTA Principal *@
     <div class="col-12 col-lg-6 d-flex flex-column gap-4">
         @* Tarjeta principal: Rareza, Título, Precio y Botones secundarios *@
         <section class="sl-detail-card p-4">
-            <div class="mb-2">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                 <span class="badge @TextosDominio.ClaseRareza(Model.AtributosRareza) text-uppercase px-3 py-2">
                     @TextosDominio.Rareza(Model.AtributosRareza)
                 </span>
+                @if (!Model.EnVenta)
+                {
+                    <span class="badge bg-body-tertiary text-body-secondary border border-secondary-subtle px-3 py-2">
+                        No está en venta
+                    </span>
+                }
             </div>
 
             <h1 class="h2 fw-bold text-body-emphasis mb-1">
@@ -235,7 +241,7 @@
                 else
                 {
                     <span class="badge bg-body-tertiary text-body-secondary border border-secondary-subtle px-3 py-2">
-                        Precio de mercado
+                        @(Model.EnVenta ? "Precio de mercado" : "Valor estimado")
                     </span>
                 }
             </div>
@@ -248,7 +254,7 @@
                     </a>
                     @if (!Model.EnVenta)
                     {
-                        <a asp-controller="Venta" asp-action="PonerALaVenta" class="btn sl-btn-pill px-4 py-2">
+                        <a asp-controller="Venta" asp-action="PonerALaVenta" asp-route-activoId="@Model.Id" class="btn sl-btn-pill px-4 py-2">
                             Poner a la venta
                         </a>
                     }
@@ -300,7 +306,7 @@
             </div>
         </section>
 
-        @* Botón principal Comprar Ya *@
+        @* Botón principal: Comprar Ya (si está en venta) o Ofrecer intercambio (si no lo está) *@
         <div class="mt-auto">
             @if (esAdmin)
             {
@@ -316,7 +322,7 @@
                     <span>Administrar mi skin</span>
                 </a>
             }
-            else if (ventaActivaId is int idVenta)
+            else if (Model.EnVenta && ventaActivaId is int idVenta)
             {
                 <a asp-controller="Venta" asp-action="ProcesarCompraSkin" asp-route-p_oid="@idVenta"
                    class="btn sl-btn-buy w-100 d-flex align-items-center justify-content-center gap-2">
@@ -330,7 +336,10 @@
             {
                 <a asp-controller="Intercambio" asp-action="Proponer"
                    class="btn sl-btn-buy w-100 d-flex align-items-center justify-content-center gap-2">
-                    <span>No está en venta · Proponer intercambio</span>
+                    <span>Ofrecer intercambio</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"/>
+                    </svg>
                 </a>
             }
         </div>

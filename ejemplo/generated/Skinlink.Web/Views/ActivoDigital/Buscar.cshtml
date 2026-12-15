@@ -2,7 +2,8 @@
 @using Skinlink.Web.Utils
 @{
     ViewData["Title"] = "Buscar activos";
-    var hayFiltroActivo = Model.FiltroAplicado is not null && Model.FiltroAplicado != "Todos los activos";
+    var soloEnVenta = ViewBag.SoloEnVenta is true;
+    var hayFiltroActivo = soloEnVenta || (Model.FiltroAplicado is not null && Model.FiltroAplicado != "Todos los activos");
     // Página actual: tras editar o cancelar una venta se vuelve aquí.
     var volver = Context.Request.Path + Context.Request.QueryString;
 }
@@ -11,33 +12,52 @@
     <div>
         <p class="small fw-semibold text-primary mb-1">Marketplace</p>
         <h1 class="h2 mb-1">Buscar activos</h1>
-        <p class="text-body-secondary mb-0">Busca por nombre o filtra las skins por rareza, colección o condición.</p>
+        <p class="text-body-secondary mb-0">Busca por nombre o filtra las skins disponibles en el mercado por rareza, colección o condición.</p>
     </div>
-    @if (Model.Autenticado)
-    {
-        <div class="d-grid d-sm-flex gap-2">
+    <div class="d-grid d-sm-flex gap-2">
+        @if (!soloEnVenta)
+        {
+            <a asp-action="Buscar" asp-route-p_nombre="@Model.Nombre" asp-route-p_soloEnVenta="true" class="btn btn-outline-success">
+                Solo en venta
+            </a>
+        }
+        @if (Model.Autenticado)
+        {
             @if (User.IsInRole(Roles.Usuario))
             {
                 <a asp-controller="Venta" asp-action="PonerALaVenta" class="btn btn-primary">Vender una skin</a>
             }
             <a asp-controller="Venta" asp-action="FiltrarVentasPorEstado" class="btn btn-outline-secondary">Ver ventas</a>
-        </div>
-    }
+        }
+    </div>
 </div>
 
 <partial name="_MensajesOperacion" />
 
-@* Buscador por nombre *@
+@* Buscador por nombre y filtro rápido de skins en venta *@
 <form asp-action="Buscar" method="get" class="card mb-3">
     <div class="card-body p-3">
         <label for="p_nombre" class="form-label small text-body-secondary mb-1">Buscar por nombre del arma o skin</label>
-        <div class="input-group">
+        <div class="input-group mb-2">
             <input id="p_nombre" name="p_nombre" value="@Model.Nombre" class="form-control" placeholder="p. ej. AK-47, Asiimov, Dragon Lore..." />
             <button type="submit" class="btn btn-primary px-4">Buscar</button>
             @if (hayFiltroActivo)
             {
                 <a asp-action="Buscar" class="btn btn-outline-secondary">Limpiar filtros</a>
             }
+        </div>
+        <div class="form-check form-switch mb-0">
+            <input class="form-check-input"
+                   type="checkbox"
+                   role="switch"
+                   id="p_soloEnVenta"
+                   name="p_soloEnVenta"
+                   value="true"
+                   checked="@soloEnVenta"
+                   onchange="this.form.submit()" />
+            <label class="form-check-label small" for="p_soloEnVenta">
+                Mostrar solamente skins a la venta en el mercado
+            </label>
         </div>
     </div>
 </form>

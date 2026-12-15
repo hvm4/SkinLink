@@ -239,6 +239,16 @@
   --bs-btn-active-border-color: #E5525A;
 }
 
+/* Componentes que Bootstrap 5.3 trae con el azul fijo (no usan --bs-primary) */
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--sl-acento);
+  --bs-nav-pills-link-active-color: var(--sl-texto-sobre-color);
+}
+
+.progress {
+  --bs-progress-bar-bg: var(--sl-acento);
+}
+
 /* Etiquetas con fondo de color: texto oscuro para mantener el contraste */
 .text-bg-primary,
 .text-bg-success,

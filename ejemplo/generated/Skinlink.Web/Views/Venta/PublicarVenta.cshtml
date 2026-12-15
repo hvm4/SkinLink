@@ -1,56 +1,86 @@
 @model Skinlink.Web.ViewModels.OperacionVentaViewModel
 @{
     ViewData["Title"] = "Publicar venta";
+    var hayVentas = Model.Ventas.Any();
+    var volverGestion = User.EsAdministrador();
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Publicar venta</h1>
-        <p class="text-body-secondary mb-0">Pon a la venta un activo de tu inventario. El activo debe ser tuyo y no estar en un intercambio pendiente.</p>
-    </div>
-    <form asp-action="PublicarVenta" method="post">
-        @Html.AntiForgeryToken()
-        <div class="card-body p-4">
-            <partial name="_MensajesOperacion" />
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Vender</p>
+    <h1 class="h2 mb-1">Publicar venta</h1>
+    <p class="text-body-secondary mb-0">Pon a la venta un activo de tu inventario. El activo debe ser tuyo y no estar en un intercambio pendiente.</p>
+</div>
 
-            @if (!Model.Ventas.Any())
-            {
-                <div class="alert alert-info mb-0">No tienes ventas pendientes de publicar. Para vender uno de tus activos usa <a asp-action="PonerALaVenta" class="alert-link">Poner a la venta</a>.</div>
-            }
-            else
-            {
-                <div class="mb-3">
-                    <label for="p_oid" class="form-label">Venta</label>
-                    <select id="p_oid" name="p_oid" class="form-select" required>
-                        <option value="">Selecciona...</option>
-                        @foreach (var v in Model.Ventas)
-                        {
-                            <option value="@v.VentaId" data-activo="@v.ActivoId" data-precio="@v.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-divisa="@v.Divisa" selected="@(Model.VentaId == v.VentaId)">@v.Texto</option>
-                        }
-                    </select>
-                </div>
-                <input type="hidden" id="p_activoDigital_oid" name="p_activoDigital_oid" value="" />
-            }
-        </div>
-        @if (Model.Ventas.Any())
-        {
-            <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-                <button type="submit" class="btn btn-primary">Publicar</button>
+<partial name="_MensajesOperacion" />
+
+@if (!hayVentas)
+{
+    <div class="card">
+        <div class="card-body p-4">
+            <div class="alert alert-info">No tienes ventas pendientes de publicar. Para vender uno de tus activos usa «Poner a la venta».</div>
+            <div class="d-grid d-sm-flex gap-2">
+                <a asp-action="PonerALaVenta" class="btn btn-primary">Poner a la venta</a>
                 <a asp-action="Index" class="btn btn-outline-secondary">Volver a ventas</a>
             </div>
-        }
+        </div>
+    </div>
+}
+else
+{
+    <form asp-action="PublicarVenta" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="p_activoDigital_oid" name="p_activoDigital_oid" value="" />
+        <div class="row g-3">
+            <div class="col-12 col-lg-7">
+                <div class="card h-100">
+                    <div class="card-body p-4">
+                        <h2 class="h5 mb-3">Venta pendiente</h2>
+                        <label for="p_oid" class="form-label">Venta</label>
+                        <select id="p_oid" name="p_oid" class="form-select" required>
+                            <option value="">Selecciona...</option>
+                            @foreach (var v in Model.Ventas)
+                            {
+                                <option value="@v.VentaId" data-activo="@v.ActivoId" data-precio="@v.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-divisa="@v.Divisa" selected="@(Model.VentaId == v.VentaId)">@v.Texto</option>
+                            }
+                        </select>
+                        <div class="form-text">Se publica con el precio que ya tiene la venta. Si quieres cambiarlo, edítalo después desde «Editar precio».</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <div class="card h-100 bg-primary-subtle border-primary-subtle">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <p class="small text-body-secondary mb-1">Precio de venta</p>
+                        <p id="precio-venta" class="cifra fs-2 fw-bold text-body-emphasis mb-1" aria-live="polite">—</p>
+                        <p class="small text-body-secondary mb-4">Selecciona una venta para ver su precio.</p>
+                        <div class="d-grid gap-2 mt-auto">
+                            <button type="submit" class="btn btn-primary">Publicar</button>
+                            <a asp-action="@(volverGestion ? "Index" : "PonerALaVenta")" class="btn btn-outline-secondary">@(volverGestion ? "Volver a ventas" : "Volver a mis ventas")</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </form>
-</div>
+}
 
 @section Scripts {
     <script>
         (function () {
             var select = document.getElementById('p_oid');
             var hidden = document.getElementById('p_activoDigital_oid');
+            var precio = document.getElementById('precio-venta');
             if (!select || !hidden) return;
+            // Copia el activo de la venta elegida al campo oculto y enseña su precio.
             function sync() {
                 var option = select.options[select.selectedIndex];
                 hidden.value = option && option.dataset.activo ? option.dataset.activo : '';
+                if (precio) {
+                    precio.textContent = option && option.dataset.precio
+                        ? parseFloat(option.dataset.precio).toFixed(2).replace('.', ',') + ' ' + (option.dataset.divisa || '')
+                        : '—';
+                }
             }
             select.addEventListener('change', sync);
             sync();

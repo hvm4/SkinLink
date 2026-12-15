@@ -2,27 +2,58 @@
 @using ejemplo.Domain.Enums
 @{
     ViewData["Title"] = "Ventas por estado";
+    string Nombre(EstadoVenta estado) => estado == EstadoVenta.EnProceso ? "En proceso" : estado.ToString();
+    var descripciones = new Dictionary<EstadoVenta, string>
+    {
+        [EstadoVenta.Disponible] = "Publicadas y a la venta.",
+        [EstadoVenta.EnProceso] = "Con una compra en curso.",
+        [EstadoVenta.Completada] = "Ya vendidas.",
+        [EstadoVenta.Cancelada] = "Retiradas del mercado."
+    };
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Ventas por estado</h1>
+<div class="mb-4 d-flex flex-column flex-md-row align-items-md-end justify-content-md-between gap-3">
+    <div>
+        <p class="small fw-semibold text-primary mb-1">Marketplace</p>
+        <h1 class="h2 mb-1">Ventas por estado</h1>
         <p class="text-body-secondary mb-0">Elige el estado de las ventas que quieres ver.</p>
     </div>
-    <div class="card-body p-4">
-        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-
-        <form asp-action="FiltrarVentasPorEstado" method="get" class="row g-3 align-items-end mb-4">
-            <div class="col-sm-6">
-                <label for="p_estado" class="form-label">Estado</label>
-                <select id="p_estado" name="p_estado" class="form-select" asp-for="Estado" asp-items="Html.GetEnumSelectList<EstadoVenta>()"></select>
-            </div>
-            <div class="col-sm-6">
-                <button type="submit" class="btn btn-primary">Filtrar</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Ver todas</a>
-            </div>
-        </form>
-
-        @await Html.PartialAsync("_ResultadosVentas", Model.Resultados, new ViewDataDictionary(ViewData) { { "Buscado", Model.Buscado } })
+    <div class="d-grid d-sm-flex gap-2">
+        <a asp-controller="ActivoDigital" asp-action="Buscar" class="btn btn-outline-secondary">Buscar activos</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Ver todas</a>
     </div>
 </div>
+
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link active" aria-current="page" asp-action="FiltrarVentasPorEstado">Por estado</a></li>
+    <li class="nav-item"><a class="nav-link" asp-action="FiltrarVentasPorPrecioMaximo">Por precio máximo</a></li>
+</ul>
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<form asp-action="FiltrarVentasPorEstado" method="get" class="card mb-4">
+    <div class="card-body p-3 p-md-4">
+        <fieldset>
+            <legend class="form-label fs-6 mb-2">Estado</legend>
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-2 mb-3">
+                @foreach (var estado in Enum.GetValues<EstadoVenta>())
+                {
+                    var id = "estado-" + estado;
+                    <div class="col">
+                        <input type="radio" class="btn-check" name="p_estado" id="@id" value="@((int)estado)" autocomplete="off"
+                               checked="@(estado == Model.Estado)" />
+                        <label class="btn btn-outline-secondary w-100 h-100 text-start p-3" for="@id">
+                            <span class="d-block fw-semibold mb-1">@Nombre(estado)</span>
+                            <span class="d-block small opacity-75">@descripciones.GetValueOrDefault(estado, string.Empty)</span>
+                        </label>
+                    </div>
+                }
+            </div>
+        </fieldset>
+        <div class="d-grid d-sm-flex">
+            <button type="submit" class="btn btn-primary px-4">Filtrar</button>
+        </div>
+    </div>
+</form>
+
+@await Html.PartialAsync("_ResultadosVentas", Model.Resultados, new ViewDataDictionary(ViewData) { { "Buscado", Model.Buscado } })

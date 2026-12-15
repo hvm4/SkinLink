@@ -1,25 +1,91 @@
 @model Skinlink.Web.ViewModels.SumarExperienciaViewModel
 @{
     ViewData["Title"] = "Sumar experiencia";
+    // Misma regla que UsuarioService.SumarExperiencia: nivel = experiencia / 100 + 1, y nunca baja.
+    const int experienciaPorNivel = UsuarioPerfilViewModel.ExperienciaPorNivel;
+    var siguienteNivel = Model.NivelActual * experienciaPorNivel;
+    var porcentaje = Math.Clamp((Model.ExperienciaActual - (Model.NivelActual - 1) * experienciaPorNivel) * 100 / experienciaPorNivel, 0, 100);
+    var atajos = new[] { 10, 50, 100, 500 };
 }
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-body p-4">
-        <h1 class="h3 mb-1">Sumar experiencia a @Model.NombreUsuario</h1>
-        <p class="text-body-secondary mb-0">Nivel actual: @Model.NivelActual · Experiencia actual: @Model.ExperienciaActual puntos. Cada 100 puntos se sube un nivel.</p>
-    </div>
-    <form asp-action="SumarExperiencia" method="post">
-        <div class="card-body p-4">
-            <partial name="_MensajesOperacion" />
-            <input type="hidden" name="p_oid" value="@Model.UsuarioId" />
-            <div class="mb-3" style="max-width: 24rem">
-                <label for="p_puntos" class="form-label">Puntos de experiencia</label>
-                <input id="p_puntos" name="p_puntos" type="number" min="1" value="@Model.Puntos" required class="form-control" />
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Administración</p>
+    <h1 class="h2 mb-1">Sumar experiencia</h1>
+    <p class="text-body-secondary mb-0">Añade puntos de experiencia a <strong class="text-body-emphasis">@Model.NombreUsuario</strong>. Cada 100 puntos se sube un nivel.</p>
+</div>
+
+<partial name="_MensajesOperacion" />
+
+<form asp-action="SumarExperiencia" method="post">
+    <input type="hidden" name="p_oid" value="@Model.UsuarioId" />
+    <div class="row g-3">
+        <div class="col-12 col-lg-7">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Puntos a sumar</h2>
+                    <label for="p_puntos" class="form-label">Puntos de experiencia</label>
+                    <input id="p_puntos" name="p_puntos" type="number" min="1" step="1" value="@Model.Puntos" required class="form-control cifra" />
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                        <span class="small text-body-secondary">Rápido:</span>
+                        @foreach (var puntos in atajos)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-secondary cifra" data-puntos="@puntos">+@puntos</button>
+                        }
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="card-footer bg-body p-4 d-flex flex-column flex-sm-row gap-2">
-            <button type="submit" class="btn btn-primary">Sumar</button>
-            <a asp-action="Details" asp-route-id="@Model.UsuarioId" class="btn btn-outline-secondary">Volver a la ficha</a>
+
+        <div class="col-12 col-lg-5">
+            <div class="card h-100 bg-primary-subtle border-primary-subtle">
+                <div class="card-body p-4 d-flex flex-column">
+                    <p class="small text-body-secondary mb-1">Nivel actual</p>
+                    <p class="cifra fs-2 fw-bold text-body-emphasis mb-2">@Model.NivelActual</p>
+                    <div class="progress mb-2" role="progressbar" style="height: .5rem;"
+                         aria-label="Progreso hacia el nivel @(Model.NivelActual + 1)" aria-valuenow="@porcentaje" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: @(porcentaje)%"></div>
+                    </div>
+                    <p class="small text-body-secondary mb-3">
+                        <span class="cifra">@Model.ExperienciaActual.ToString("N0") / @siguienteNivel.ToString("N0") XP</span>
+                    </p>
+                    <p class="small mb-4" id="vista-previa" aria-live="polite"
+                       data-experiencia="@Model.ExperienciaActual" data-nivel="@Model.NivelActual" data-por-nivel="@experienciaPorNivel"></p>
+                    <div class="d-grid gap-2 mt-auto">
+                        <button type="submit" class="btn btn-primary">Sumar experiencia</button>
+                        <a asp-action="Details" asp-route-id="@Model.UsuarioId" class="btn btn-outline-secondary">Volver a la ficha</a>
+                    </div>
+                </div>
+            </div>
         </div>
-    </form>
-</div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            var input = document.getElementById('p_puntos');
+            var vista = document.getElementById('vista-previa');
+            if (!input || !vista) return;
+            var experiencia = parseInt(vista.dataset.experiencia, 10);
+            var nivel = parseInt(vista.dataset.nivel, 10);
+            var porNivel = parseInt(vista.dataset.porNivel, 10);
+            // Calcula cómo quedaría la cuenta antes de enviar.
+            function actualizar() {
+                var puntos = parseInt(input.value, 10);
+                if (!(puntos > 0)) { vista.textContent = 'Indica un número de puntos positivo.'; return; }
+                var total = experiencia + puntos;
+                var nuevoNivel = Math.max(nivel, Math.floor(total / porNivel) + 1);
+                vista.textContent = 'Tras sumar: ' + total.toLocaleString('es-ES') + ' XP · nivel ' + nuevoNivel +
+                    (nuevoNivel > nivel ? ' (sube ' + (nuevoNivel - nivel) + ')' : '');
+            }
+            document.querySelectorAll('[data-puntos]').forEach(function (boton) {
+                boton.addEventListener('click', function () {
+                    input.value = boton.dataset.puntos;
+                    actualizar();
+                });
+            });
+            input.addEventListener('input', actualizar);
+            actualizar();
+        })();
+    </script>
+}

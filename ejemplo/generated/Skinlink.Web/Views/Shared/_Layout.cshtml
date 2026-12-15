@@ -64,7 +64,7 @@
                         <li class="nav-item"><a class="@ClaseEnlace("CajaMisteriosa", "Buscar")" aria-current="@PaginaActual("CajaMisteriosa", "Buscar")" asp-controller="CajaMisteriosa" asp-action="Buscar">Cajas</a></li>
                         @if (User.IsInRole(Roles.Usuario) || User.EsAdministrador())
                         {
-                            <li class="nav-item"><a class="@ClaseEnlace("Usuario", "ReclamarRecompensaDiaria")" aria-current="@PaginaActual("Usuario", "ReclamarRecompensaDiaria")" asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria">Recompensas</a></li>
+                            <li class="nav-item"><a class="@ClaseEnlace("ActivoDigital", "FiltrarActivosEnVenta")" aria-current="@PaginaActual("ActivoDigital", "FiltrarActivosEnVenta")" asp-controller="ActivoDigital" asp-action="FiltrarActivosEnVenta" asp-route-p_usuarioId="0" asp-route-p_enVenta="false">Inventario</a></li>
                             <li class="nav-item"><a class="@ClaseEnlace("Transaccion", "FiltrarTransaccionesPorRangoFechas")" aria-current="@PaginaActual("Transaccion", "FiltrarTransaccionesPorRangoFechas")" asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas">Movimientos</a></li>
                         }
                         @if (User.EsAdministrador())

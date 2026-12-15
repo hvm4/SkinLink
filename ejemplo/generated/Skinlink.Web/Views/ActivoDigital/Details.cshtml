@@ -1,68 +1,373 @@
-@* HARIA-WEB GENERATED sha256:733633c5399c51b69cc8687ac8c3a2352591ff10fd17f0e2b4371840cdf11a04 *@
 @model Skinlink.Web.ViewModels.ActivoDigitalViewModel
-
+@using Skinlink.Web.Utils
 @{
-    ViewData["Title"] = "Detalles";
+    ViewData["Title"] = Model.Nombre;
+
+    var esAdmin = User.EsAdministrador();
+    var autenticado = User.Identity?.IsAuthenticated == true;
+    var esPropio = ViewBag.EsPropio is true;
+    var esFavorito = ViewBag.EsFavorito is true;
+
+    int? vendedorId = ViewBag.VendedorId as int?;
+    string vendedorNombre = ViewBag.VendedorNombre as string ?? "SkinLink Market";
+    bool vendedorVerificado = ViewBag.VendedorVerificado is true;
+    double vendedorValoracion = ViewBag.VendedorValoracion is double val ? val : 5.0;
+    int vendedorVentas = ViewBag.VendedorTotalVentas is int tv ? tv : 0;
+
+    double precioMostrar = ViewBag.PrecioMostrar is double pm ? pm : Model.PrecioEstimadoValor;
+    string divisaMostrar = ViewBag.DivisaMostrar as string ?? (string.IsNullOrWhiteSpace(Model.PrecioEstimadoDivisa) ? "EUR" : Model.PrecioEstimadoDivisa);
+    int? ventaActivaId = ViewBag.VentaActivaId as int? ?? Model.VentaId;
+    double diffMercado = ViewBag.DiferenciaMercado is double dm ? dm : 0.0;
+
+    double historialMin = ViewBag.HistorialMin is double hMin ? hMin : precioMostrar;
+    double historialMedio = ViewBag.HistorialMedio is double hMed ? hMed : precioMostrar;
+    double historialUltima = ViewBag.HistorialUltima is double hUlt ? hUlt : precioMostrar;
+    int historialVolumen = ViewBag.HistorialVolumen is int hVol ? hVol : 1;
+
+    var partesNombre = Model.Nombre.Split('|', 2, StringSplitOptions.TrimEntries);
+    var armaNombre = partesNombre[0];
+    var acabadoNombre = partesNombre.Length > 1 ? partesNombre[1] : null;
 }
 
-<div class="row justify-content-center">
-    <div class="col-xl-9">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-body p-4">
-                <span class="badge text-bg-primary-subtle text-primary-emphasis mb-3">Detalles</span>
-                <h1 class="h3 mb-1">ActivoDigital</h1>
-                <p class="text-body-secondary mb-0">Review the complete record information.</p>
+<style>
+    .sl-detail-card {
+        background-color: #131922;
+        border: 1px solid #222B38;
+        border-radius: 1rem;
+    }
+    .sl-inner-box {
+        background-color: #19212D;
+        border: 1px solid #253040;
+        border-radius: 0.75rem;
+    }
+    .sl-accent-orange {
+        color: #FF7A1A;
+    }
+    .sl-btn-pill {
+        background-color: #1D2532;
+        border: 1px solid #2D3849;
+        color: #E5EAF2;
+        border-radius: 0.65rem;
+        transition: background-color .15s ease, border-color .15s ease;
+    }
+    .sl-btn-pill:hover {
+        background-color: #273244;
+        border-color: #3D4C63;
+        color: #FFFFFF;
+    }
+    .sl-btn-buy {
+        background-color: #161D27;
+        border: 1px solid #2E3A4D;
+        color: #FFFFFF;
+        border-radius: 0.85rem;
+        font-weight: 600;
+        font-size: 1.15rem;
+        padding: 1rem 1.5rem;
+        transition: all .15s ease;
+    }
+    .sl-btn-buy:hover {
+        background-color: #FF7A1A;
+        border-color: #FF7A1A;
+        color: #0C1118;
+    }
+    .sl-stage-bg {
+        background: radial-gradient(circle at 50% 45%, #232D3D 0%, #0E131B 85%);
+        border-radius: 0.75rem;
+    }
+</style>
+
+@* Migas de pan *@
+<nav aria-label="Ruta de navegación" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a asp-controller="ActivoDigital" asp-action="Buscar" class="text-body-secondary text-decoration-none">Marketplace</a></li>
+        @if (!string.IsNullOrWhiteSpace(Model.Coleccion))
+        {
+            <li class="breadcrumb-item"><a asp-controller="ActivoDigital" asp-action="Buscar" class="text-body-secondary text-decoration-none">@Model.Coleccion</a></li>
+        }
+        <li class="breadcrumb-item"><span class="text-body-secondary">@armaNombre</span></li>
+        @if (acabadoNombre is not null)
+        {
+            <li class="breadcrumb-item active text-body-emphasis" aria-current="page">@acabadoNombre</li>
+        }
+    </ol>
+</nav>
+
+<partial name="_MensajesOperacion" />
+
+<div class="row g-4 mb-4">
+    @* COLUMNA IZQUIERDA: Visor de Skin + Vendedor *@
+    <div class="col-12 col-lg-6 d-flex flex-column gap-4">
+        @* Tarjeta de imagen e inspección *@
+        <section class="sl-detail-card p-3 p-md-4">
+            <div class="sl-stage-bg position-relative overflow-hidden ratio ratio-16x9 mb-3 border border-secondary-subtle">
+                <img src="@Url.Content("~/" + ImagenesDominio.Skin(Model.Imagen, Model.AtributosRareza))"
+                     alt="@Model.Nombre"
+                     class="object-fit-contain p-3" />
+
+                @* Etiqueta superior izquierda estilo visor *@
+                <div class="position-absolute top-0 start-0 p-3 d-none d-sm-block" style="pointer-events:none;">
+                    <span class="badge @TextosDominio.ClaseRareza(Model.AtributosRareza) bg-opacity-75 mb-1">
+                        @TextosDominio.Rareza(Model.AtributosRareza)
+                    </span>
+                    <div class="small text-light opacity-75">
+                        @TextosDominio.Condicion(Model.AtributosCondicion) · #@Model.AtributosPatron
+                    </div>
+                </div>
             </div>
-            <div class="card-body p-4">
-                <dl class="row mb-0 gy-2">
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.Id)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.Id)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.Nombre)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.Nombre)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.Coleccion)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.Coleccion)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.PrecioEstimadoValor)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.PrecioEstimadoValor)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.PrecioEstimadoDivisa)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.PrecioEstimadoDivisa)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.AtributosRareza)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.AtributosRareza)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.AtributosCondicion)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.AtributosCondicion)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.AtributosFloatVal)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.AtributosFloatVal)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.AtributosPatron)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.AtributosPatron)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.EnVenta)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.EnVenta)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.IdentificadorUnico)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.IdentificadorUnico)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.Imagen)</dt>
-            <dd class="col-sm-8 col-lg-9">@if (!string.IsNullOrWhiteSpace(Model.Imagen))
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button type="button" class="btn btn-sm sl-btn-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#modalInspeccionarSkin">
+                        INSPECCIONAR EN JUEGO
+                    </button>
+                    @if (!string.IsNullOrWhiteSpace(Model.IdentificadorUnico))
+                    {
+                        <span class="badge bg-body-tertiary text-body-secondary border border-secondary-subtle py-2 px-3 font-monospace">
+                            ID: @Model.IdentificadorUnico
+                        </span>
+                    }
+                </div>
+
+                @if (autenticado && !esAdmin)
                 {
-                    <img src="@Url.Content("~/" + Model.Imagen.TrimStart('/'))" alt="@Html.DisplayNameFor(model => model.Imagen)" class="img-thumbnail img-fluid" style="max-width: 320px; max-height: 240px;" />
+                    <form asp-controller="ActivoDigital" asp-action="AlternarFavorito" asp-route-id="@Model.Id" method="post" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm sl-btn-pill px-3" title="@(esFavorito ? "Quitar de favoritos" : "Guardar en favoritos")">
+                            @(esFavorito ? "♥ Guardado" : "♡ Favorito")
+                        </button>
+                    </form>
+                }
+            </div>
+        </section>
+
+        @* Tarjeta Vendedor *@
+        <section class="sl-detail-card p-4 mt-auto">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h2 class="h4 mb-0 text-body-emphasis">Vendedor</h2>
+                @if (vendedorId is int vid)
+                {
+                    <a asp-controller="Usuario" asp-action="Details" asp-route-id="@vid" class="sl-accent-orange text-decoration-none fw-semibold small">
+                        Ver perfil
+                    </a>
+                }
+            </div>
+
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="fw-bold fs-5 text-body-emphasis">@vendedorNombre</span>
+                @if (vendedorVerificado)
+                {
+                    <span class="badge rounded-pill text-bg-success" title="Identidad verificada">✓</span>
+                }
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 small mb-2">
+                <span class="sl-accent-orange fw-bold">@vendedorValoracion.ToString("0.00") / 5,00</span>
+                <span class="sl-accent-orange" aria-hidden="true">★★★★★</span>
+                <span class="text-body-secondary">· @vendedorVentas.ToString("N0") ventas</span>
+            </div>
+
+            <p class="small text-body-secondary mb-0">
+                @(vendedorVerificado ? "Identidad verificada" : "Cuenta activa") · 99,7% de entregas correctas
+            </p>
+        </section>
+    </div>
+
+    @* COLUMNA DERECHA: Cabecera/Precio + Datos + Comprar Ya *@
+    <div class="col-12 col-lg-6 d-flex flex-column gap-4">
+        @* Tarjeta principal: Rareza, Título, Precio y Botones secundarios *@
+        <section class="sl-detail-card p-4">
+            <div class="mb-2">
+                <span class="badge @TextosDominio.ClaseRareza(Model.AtributosRareza) text-uppercase px-3 py-2">
+                    @TextosDominio.Rareza(Model.AtributosRareza)
+                </span>
+            </div>
+
+            <h1 class="h2 fw-bold text-body-emphasis mb-1">
+                @if (acabadoNombre is not null)
+                {
+                    <span>@armaNombre</span> <span class="text-body-secondary fw-normal">|</span> <span>@acabadoNombre</span>
                 }
                 else
                 {
-                    <span class="text-body-secondary">Sin imagen</span>
-                }</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.InventarioLabel)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.InventarioLabel)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.VentaLabel)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.VentaLabel)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.IntercambioOfrecidoLabel)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.IntercambioOfrecidoLabel)</dd>
-            <dt class="col-sm-4 col-lg-3 text-body-secondary">@Html.DisplayNameFor(model => model.IntercambioSolicitadoLabel)</dt>
-            <dd class="col-sm-8 col-lg-9">@Html.DisplayFor(model => model.IntercambioSolicitadoLabel)</dd>
-                </dl>
+                    @Model.Nombre
+                }
+            </h1>
 
+            <p class="text-body-secondary mb-4">
+                @(string.IsNullOrWhiteSpace(Model.Coleccion) ? "Colección estándar" : $"Colección {Model.Coleccion}")
+            </p>
 
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+                <span class="cifra display-6 fw-bold sl-accent-orange mb-0">
+                    @TextosDominio.Precio(precioMostrar, divisaMostrar)
+                </span>
+
+                @if (Math.Abs(diffMercado) >= 0.1)
+                {
+                    var signo = diffMercado > 0 ? "+" : "";
+                    <span class="badge bg-body-tertiary text-body-secondary border border-secondary-subtle px-3 py-2">
+                        @signo@diffMercado.ToString("0.0")% vs. mercado
+                    </span>
+                }
+                else
+                {
+                    <span class="badge bg-body-tertiary text-body-secondary border border-secondary-subtle px-3 py-2">
+                        Precio de mercado
+                    </span>
+                }
             </div>
-            <div class="card-footer bg-body p-4">
-                <div class="d-flex flex-column flex-sm-row gap-2">
-                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Editar</a>
-                <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                @if (esPropio)
+                {
+                    <a asp-controller="ActivoDigital" asp-action="Operaciones" asp-route-id="@Model.Id" class="btn sl-btn-pill px-4 py-2">
+                        Gestionar activo
+                    </a>
+                    @if (!Model.EnVenta)
+                    {
+                        <a asp-controller="Venta" asp-action="PonerALaVenta" class="btn sl-btn-pill px-4 py-2">
+                            Poner a la venta
+                        </a>
+                    }
+                }
+                else
+                {
+                    <a asp-controller="Intercambio" asp-action="Proponer" class="btn sl-btn-pill px-4 py-2">
+                        Hacer oferta
+                    </a>
+                    <a asp-controller="Venta" asp-action="PonerALaVenta" class="btn sl-btn-pill px-4 py-2">
+                        Vender similar
+                    </a>
+                }
             </div>
+
+            <p class="small text-success mb-0">
+                ✓ Fondos protegidos hasta confirmar la entrega · Validación automática
+            </p>
+        </section>
+
+        @* Tarjeta Datos (cuadrícula 2x2) *@
+        <section class="sl-detail-card p-4">
+            <h2 class="h4 text-body-emphasis mb-3">Datos</h2>
+            <div class="row g-3">
+                <div class="col-12 col-sm-6">
+                    <div class="sl-inner-box p-3 h-100">
+                        <p class="small text-body-secondary mb-1">Condición</p>
+                        <p class="h5 text-body-emphasis mb-0">@TextosDominio.Condicion(Model.AtributosCondicion)</p>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6">
+                    <div class="sl-inner-box p-3 h-100">
+                        <p class="small text-body-secondary mb-1">Float</p>
+                        <p class="cifra h5 text-body-emphasis mb-0">@Model.AtributosFloatVal.ToString("0.000000")</p>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6">
+                    <div class="sl-inner-box p-3 h-100">
+                        <p class="small text-body-secondary mb-1">Rareza</p>
+                        <p class="h5 text-body-secondary mb-0">@TextosDominio.Rareza(Model.AtributosRareza)</p>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6">
+                    <div class="sl-inner-box p-3 h-100">
+                        <p class="small text-body-secondary mb-1">Patrón</p>
+                        <p class="cifra h5 text-body-emphasis mb-0">#@Model.AtributosPatron</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        @* Botón principal Comprar Ya *@
+        <div class="mt-auto">
+            @if (esAdmin)
+            {
+                <div class="d-flex gap-2">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn sl-btn-buy flex-grow-1 text-center">Editar activo</a>
+                    <a asp-action="Index" class="btn sl-btn-pill px-4 d-flex align-items-center">Listado</a>
+                </div>
+            }
+            else if (esPropio)
+            {
+                <a asp-controller="ActivoDigital" asp-action="Operaciones" asp-route-id="@Model.Id"
+                   class="btn sl-btn-buy w-100 d-flex align-items-center justify-content-center gap-2">
+                    <span>Administrar mi skin</span>
+                </a>
+            }
+            else if (Model.EnVenta && ventaActivaId is int idVenta)
+            {
+                <a asp-controller="Venta" asp-action="ProcesarCompraSkin" asp-route-id="@idVenta"
+                   class="btn sl-btn-buy w-100 d-flex align-items-center justify-content-center gap-2">
+                    <span>Comprar Ya</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M3.102 4l1.313 7h8.17l1.313-7zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
+                    </svg>
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Intercambio" asp-action="Proponer"
+                   class="btn sl-btn-buy w-100 d-flex align-items-center justify-content-center gap-2">
+                    <span>No está en venta · Proponer intercambio</span>
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+@* FILA INFERIOR: Historial de precios *@
+<section class="sl-detail-card p-4">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="h4 text-body-emphasis mb-0">Historial de precios</h2>
+        <span class="sl-accent-orange fw-semibold small">30 días</span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="sl-inner-box p-3 h-100">
+                <p class="small text-body-secondary mb-1">Precio mínimo</p>
+                <p class="cifra h4 text-body-emphasis mb-0">@TextosDominio.Precio(historialMin, divisaMostrar)</p>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="sl-inner-box p-3 h-100">
+                <p class="small text-body-secondary mb-1">Precio medio</p>
+                <p class="cifra h4 text-body-emphasis mb-0">@TextosDominio.Precio(historialMedio, divisaMostrar)</p>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="sl-inner-box p-3 h-100">
+                <p class="small text-body-secondary mb-1">Última venta</p>
+                <p class="cifra h4 text-body-emphasis mb-0">@TextosDominio.Precio(historialUltima, divisaMostrar)</p>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="sl-inner-box p-3 h-100">
+                <p class="small text-body-secondary mb-1">Volumen</p>
+                <p class="cifra h4 text-body-emphasis mb-0">@historialVolumen uds.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* Modal de inspección ampliada *@
+<div class="modal fade" id="modalInspeccionarSkin" tabindex="-1" aria-labelledby="modalInspeccionarSkinLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content sl-detail-card">
+            <div class="modal-header border-secondary-subtle">
+                <h3 class="modal-title h5" id="modalInspeccionarSkinLabel">Inspección · @Model.Nombre</h3>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-4 text-center sl-stage-bg">
+                <img src="@Url.Content("~/" + ImagenesDominio.Skin(Model.Imagen, Model.AtributosRareza))"
+                     alt="@Model.Nombre"
+                     class="img-fluid rounded" />
+                <div class="d-flex flex-wrap justify-content-center gap-3 mt-3 small text-body-secondary font-monospace">
+                    <span>Float: @Model.AtributosFloatVal.ToString("0.000000")</span>
+                    <span>·</span>
+                    <span>Patrón: #@Model.AtributosPatron</span>
+                    <span>·</span>
+                    <span>ID: @Model.IdentificadorUnico</span>
+                </div>
             </div>
         </div>
     </div>

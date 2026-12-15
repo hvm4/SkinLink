@@ -51,15 +51,13 @@ public partial class ActivoDigitalController : Controller
     }
 
     [HttpGet]
-    /*PROTECTED REGION ID(ActivoDigitalController_Details_GET_attributes) START*/
+    /*PROTECTED REGION ID(ActivoDigitalController_Details_GET_attributes) ENABLED START*/
+    [AllowAnonymous]
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Details(int id)
     {
-    /*PROTECTED REGION ID(ActivoDigitalController_Details_GET_body) START*/
-
-        var entity = await _activoDigitalService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(ActivoDigitalAssembler.ToViewModel(entity));
+    /*PROTECTED REGION ID(ActivoDigitalController_Details_GET_body) ENABLED START*/
+        return await MostrarDetalleActivoAsync(id);
     /*PROTECTED REGION END*/
     }
 

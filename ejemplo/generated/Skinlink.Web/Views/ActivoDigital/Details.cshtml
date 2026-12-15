@@ -293,9 +293,9 @@
                     <span>Administrar mi skin</span>
                 </a>
             }
-            else if (Model.EnVenta && ventaActivaId is int idVenta)
+            else if (ventaActivaId is int idVenta)
             {
-                <a asp-controller="Venta" asp-action="ProcesarCompraSkin" asp-route-id="@idVenta"
+                <a asp-controller="Venta" asp-action="ProcesarCompraSkin" asp-route-p_oid="@idVenta"
                    class="btn sl-btn-buy w-100 d-flex align-items-center justify-content-center gap-2">
                     <span>Comprar Ya</span>
                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
@@ -311,7 +311,6 @@
                 </a>
             }
         </div>
-    </div>
 </div>
 
 @* FILA INFERIOR: Historial de precios *@

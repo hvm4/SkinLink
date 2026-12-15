@@ -97,7 +97,14 @@ else
                                 <h3 class="h5 mb-1">@v.ActivoDigitalLabel</h3>
                                 <p class="cifra fs-4 fw-bold text-body-emphasis mb-3">@TextosDominio.Precio(v.PrecioVentaValor, v.PrecioVentaDivisa)</p>
                                 <div class="d-flex flex-wrap gap-2 mt-auto">
-                                    <a asp-controller="Venta" asp-action="Details" asp-route-id="@v.Id" class="btn btn-outline-secondary stretched-link">Detalles</a>
+                                    @if (v.ActivoDigitalId is int activoId)
+                                    {
+                                        <a asp-controller="ActivoDigital" asp-action="Details" asp-route-id="@activoId" class="btn btn-outline-secondary stretched-link">Detalles</a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-controller="Venta" asp-action="Details" asp-route-id="@v.Id" class="btn btn-outline-secondary stretched-link">Detalles</a>
+                                    }
                                     @if (puedeComprar)
                                     {
                                         <a asp-controller="Venta" asp-action="ProcesarCompraSkin" asp-route-p_oid="@v.Id" class="btn btn-primary position-relative z-1">Comprar</a>

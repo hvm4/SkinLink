@@ -170,9 +170,9 @@ public partial class ActivoDigitalController
         await using var unitOfWork = _formUnitOfWorkFactory.Create();
         await unitOfWork.UsuarioRepository.ReadAllAsync();
         await unitOfWork.InventarioPrivadoRepository.ReadAllAsync();
+        var todosActivos = await unitOfWork.ActivoDigitalRepository.ReadAllAsync();
         var todasVentas = await unitOfWork.VentaRepository.ReadAllAsync();
         var todasResenas = await unitOfWork.ResenaVendedorRepository.ReadAllAsync();
-        var todosActivos = await unitOfWork.ActivoDigitalRepository.ReadAllAsync();
 
         var activo = todosActivos.FirstOrDefault(a => a.Id == id);
         if (activo is null) return NotFound();

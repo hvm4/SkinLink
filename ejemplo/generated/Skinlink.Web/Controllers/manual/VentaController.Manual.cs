@@ -136,8 +136,8 @@ public partial class VentaController
         }
         if (!ModelState.IsValid)
         {
-            TempData["Error"] = "Elige una venta y un comprador.";
-            return RedirectToAction(nameof(ProcesarCompraSkin));
+            TempData["Error"] = "No se han recibido los datos de la venta.";
+            return RedirectToAction(nameof(ProcesarCompraSkin), new { p_oid });
         }
 
         try
@@ -152,7 +152,7 @@ public partial class VentaController
         {
             TempData["Error"] = this.MensajeDeError(ex);
         }
-        return RedirectToAction(nameof(ProcesarCompraSkin));
+        return RedirectToAction(nameof(ProcesarCompraSkin), new { p_oid });
     /*PROTECTED REGION END*/
     }
 }

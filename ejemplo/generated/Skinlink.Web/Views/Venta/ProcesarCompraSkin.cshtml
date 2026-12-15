@@ -1,25 +1,50 @@
 @model Skinlink.Web.ViewModels.OperacionVentaViewModel
+@using Skinlink.Web.Utils
+@using Skinlink.Web.Utils.Security
 @{
-    ViewData["Title"] = "Comprar skin";
-    var hayVentas = Model.Ventas.Any();
+    ViewData["Title"] = "Confirmar compra";
+
+    int? activoId = ViewBag.ActivoId as int?;
+    string? activoNombre = ViewBag.ActivoNombre as string;
+    string? activoColeccion = ViewBag.ActivoColeccion as string;
+    string? activoImagen = ViewBag.ActivoImagen as string;
+    string? activoRareza = ViewBag.ActivoRareza as string;
+    string? activoCondicion = ViewBag.ActivoCondicion as string;
+    double? activoFloat = ViewBag.ActivoFloat as double?;
+    int? activoPatron = ViewBag.ActivoPatron as int?;
+    string vendedorNombre = ViewBag.VendedorNombre as string ?? "SkinLink Market";
+    bool esVentaPropia = ViewBag.EsVentaPropia is true;
+
+    double precioVenta = ViewBag.PrecioVenta is double pv ? pv : 0;
+    string divisaVenta = ViewBag.DivisaVenta as string ?? "EUR";
+
+    double? saldoDisponible = ViewBag.SaldoDisponible as double?;
+    string divisaSaldo = ViewBag.DivisaSaldo as string ?? divisaVenta;
+
+    var compradorId = Model.CompradorId ?? User.GetUsuarioId();
+    var compradorNombre = !string.IsNullOrWhiteSpace(Model.CompradorNombre)
+        ? Model.CompradorNombre
+        : User.GetNombreUsuario();
+
+    var hayVentaSeleccionada = Model.VentaId is int && !string.IsNullOrWhiteSpace(activoNombre);
 }
 
 <div class="mb-4">
-    <p class="small fw-semibold text-primary mb-1">Marketplace</p>
-    <h1 class="h2 mb-1">Comprar skin</h1>
-    <p class="text-body-secondary mb-0">Compra una skin publicada. El importe se descuenta de tu monedero y se abona al vendedor.</p>
+    <p class="small fw-semibold text-primary mb-1">Marketplace · Compra directa</p>
+    <h1 class="h2 mb-1">Confirmar compra</h1>
+    <p class="text-body-secondary mb-0">Revisa los datos de la skin antes de completar el pago con tu monedero.</p>
 </div>
 
 <partial name="_MensajesOperacion" />
 
-@if (!hayVentas)
+@if (!hayVentaSeleccionada)
 {
     <div class="card">
         <div class="card-body p-4">
-            <div class="alert alert-info">No hay skins disponibles para comprar ahora mismo.</div>
+            <div class="alert alert-info mb-3">La skin seleccionada no está disponible para comprar en este momento.</div>
             <div class="d-grid d-sm-flex gap-2">
-                <a asp-controller="ActivoDigital" asp-action="Buscar" class="btn btn-outline-secondary">Buscar activos</a>
-                <a asp-action="FiltrarVentasPorEstado" class="btn btn-outline-secondary">Ver ventas</a>
+                <a asp-controller="ActivoDigital" asp-action="Buscar" class="btn btn-primary">Explorar catálogo</a>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Volver al inicio</a>
             </div>
         </div>
     </div>
@@ -28,88 +53,122 @@ else
 {
     <form asp-action="ProcesarCompraSkin" method="post">
         @Html.AntiForgeryToken()
-        <div class="row g-3">
+        <input type="hidden" name="p_oid" value="@Model.VentaId" />
+        <input type="hidden" name="p_comprador_oid" value="@compradorId" />
+
+        <div class="row g-4">
+            @* Columna izquierda: Imagen y ficha de la skin *@
             <div class="col-12 col-lg-7">
-                <div class="card h-100">
+                <div class="card h-100 overflow-hidden">
+                    <div class="ratio ratio-16x9 bg-body-tertiary border-bottom">
+                        <img src="@Url.Content("~/" + (activoImagen ?? "img/skins/default.png"))"
+                             alt="@activoNombre"
+                             class="object-fit-contain p-3" />
+                    </div>
                     <div class="card-body p-4">
-                        <h2 class="h5 mb-3">Elige la skin</h2>
-                        <div class="mb-3">
-                            <label for="p_oid" class="form-label">Venta</label>
-                            <select id="p_oid" name="p_oid" class="form-select" required>
-                                <option value="">Selecciona...</option>
-                                @foreach (var v in Model.Ventas)
-                                {
-                                    <option value="@v.VentaId" data-activo="@v.ActivoId" data-precio="@v.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-divisa="@v.Divisa" selected="@(Model.VentaId == v.VentaId)">@v.Texto</option>
-                                }
-                            </select>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            @if (!string.IsNullOrWhiteSpace(activoRareza))
+                            {
+                                <span class="badge text-bg-primary">@activoRareza</span>
+                            }
+                            <span class="small text-body-secondary">Venta #@Model.VentaId</span>
                         </div>
-                        @if (Model.EsAdministrador)
+
+                        <h2 class="h3 fw-bold mb-1">@activoNombre</h2>
+                        @if (!string.IsNullOrWhiteSpace(activoColeccion))
                         {
-                            <div class="mb-0">
-                                <label for="p_comprador_oid" class="form-label">Comprador</label>
-                                <select id="p_comprador_oid" name="p_comprador_oid" asp-items="Model.Compradores" class="form-select" required>
-                                    <option value="">Selecciona...</option>
-                                </select>
-                            </div>
+                            <p class="text-body-secondary mb-3">Colección @activoColeccion</p>
                         }
-                        else
-                        {
-                            <div class="mb-0">
-                                <label for="comprador_nombre" class="form-label">Comprador</label>
-                                <input id="comprador_nombre" type="text" class="form-control" value="@Model.CompradorNombre" readonly />
-                                <input type="hidden" name="p_comprador_oid" value="@Model.CompradorId" />
-                            </div>
-                        }
+
+                        <div class="row g-2 small">
+                            @if (!string.IsNullOrWhiteSpace(activoCondicion))
+                            {
+                                <div class="col-6 col-sm-4">
+                                    <div class="p-2 rounded bg-body-tertiary border">
+                                        <span class="d-block text-body-secondary">Condición</span>
+                                        <strong class="text-body-emphasis">@activoCondicion</strong>
+                                    </div>
+                                </div>
+                            }
+                            @if (activoFloat is double fl)
+                            {
+                                <div class="col-6 col-sm-4">
+                                    <div class="p-2 rounded bg-body-tertiary border">
+                                        <span class="d-block text-body-secondary">Float</span>
+                                        <strong class="cifra text-body-emphasis">@fl.ToString("0.000000")</strong>
+                                    </div>
+                                </div>
+                            }
+                            @if (activoPatron is int pat)
+                            {
+                                <div class="col-6 col-sm-4">
+                                    <div class="p-2 rounded bg-body-tertiary border">
+                                        <span class="d-block text-body-secondary">Patrón</span>
+                                        <strong class="cifra text-body-emphasis">#@pat</strong>
+                                    </div>
+                                </div>
+                            }
+                        </div>
                     </div>
                 </div>
             </div>
 
+            @* Columna derecha: Resumen de pago y confirmación *@
             <div class="col-12 col-lg-5">
                 <div class="card h-100 bg-primary-subtle border-primary-subtle">
                     <div class="card-body p-4 d-flex flex-column">
+                        <h2 class="h5 mb-3">Resumen de la operación</h2>
+
+                        <dl class="row small mb-3">
+                            <dt class="col-5 text-body-secondary">Vendedor</dt>
+                            <dd class="col-7 text-end fw-semibold">@vendedorNombre</dd>
+
+                            <dt class="col-5 text-body-secondary">Comprador</dt>
+                            <dd class="col-7 text-end fw-semibold">@compradorNombre</dd>
+
+                            @if (saldoDisponible is double saldo)
+                            {
+                                <dt class="col-5 text-body-secondary">Tu saldo</dt>
+                                <dd class="col-7 text-end cifra">@TextosDominio.Precio(saldo, divisaSaldo)</dd>
+                            }
+                        </dl>
+
+                        <hr class="my-3" />
+
                         <p class="small text-body-secondary mb-1">Total a pagar</p>
-                        <p id="total-pagar" class="cifra fs-2 fw-bold text-body-emphasis mb-1" aria-live="polite">—</p>
-                        <p id="total-detalle" class="small text-body-secondary mb-4">Selecciona una venta para ver el importe.</p>
+                        <p class="cifra fs-2 fw-bold text-body-emphasis mb-2">
+                            @TextosDominio.Precio(precioVenta, divisaVenta)
+                        </p>
+                        <p class="small text-body-secondary mb-4">
+                            El importe se descontará de tu monedero y la skin pasará automáticamente a tu inventario privado.
+                        </p>
+
                         <div class="d-grid gap-2 mt-auto">
-                            <button type="submit" class="btn btn-primary">Confirmar compra</button>
-                            <a asp-action="FiltrarVentasPorEstado" class="btn btn-outline-secondary">Volver a ventas</a>
+                            @if (esVentaPropia)
+                            {
+                                <div class="alert alert-warning small mb-2">No puedes comprar una skin publicada por ti mismo.</div>
+                            }
+                            else
+                            {
+                                <button type="submit" class="btn btn-primary btn-lg">Confirmar compra</button>
+                            }
+
+                            @if (activoId is int aid)
+                            {
+                                <a asp-controller="ActivoDigital" asp-action="Details" asp-route-id="@aid" class="btn btn-outline-secondary">
+                                    Volver a la skin
+                                </a>
+                            }
+                            else
+                            {
+                                <a asp-controller="ActivoDigital" asp-action="Buscar" class="btn btn-outline-secondary">
+                                    Volver al catálogo
+                                </a>
+                            }
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </form>
-}
-
-@section Scripts {
-    <script>
-        // Muestra el importe de la venta elegida (los datos salen de las opciones del desplegable).
-        (function () {
-            var select = document.getElementById('p_oid');
-            var total = document.getElementById('total-pagar');
-            var detalle = document.getElementById('total-detalle');
-            if (!select || !total || !detalle) return;
-            function formato(precio, divisa) {
-                var n = parseFloat(precio);
-                if (isNaN(n)) return '—';
-                try {
-                    return new Intl.NumberFormat(document.documentElement.lang || 'es-ES', { style: 'currency', currency: divisa }).format(n);
-                } catch (e) {
-                    return n.toFixed(2) + ' ' + divisa;
-                }
-            }
-            function actualizar() {
-                var option = select.options[select.selectedIndex];
-                if (!option || !option.value) {
-                    total.textContent = '—';
-                    detalle.textContent = 'Selecciona una venta para ver el importe.';
-                    return;
-                }
-                total.textContent = formato(option.dataset.precio, option.dataset.divisa);
-                detalle.textContent = option.textContent;
-            }
-            select.addEventListener('change', actualizar);
-            actualizar();
-        })();
-    </script>
 }

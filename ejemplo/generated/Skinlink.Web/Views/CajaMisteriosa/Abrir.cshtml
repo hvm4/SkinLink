@@ -15,7 +15,114 @@
     var gratuitaYaAbierta = esGratuita && Model.RecompensaReclamadaHoy;
     // Saldo que quedaría tras pagar, para la ventana de confirmación.
     var saldoTras = Model.SaldoUsuario is double saldoActual ? TextosDominio.Precio(saldoActual - caja.PrecioAperturaValor, Model.DivisaUsuario) : null;
+
+    // Evita mostrar el mensaje de éxito antes de que termine la animación de apertura.
+    if (Model.Resultado is not null)
+    {
+        TempData.Remove("Exito");
+    }
 }
+
+<style>
+    .sl-roulette-shell {
+        background: radial-gradient(circle at 50% 0%, #232E40 0%, #101620 85%);
+        border: 1px solid #2A3649;
+        border-radius: 1rem;
+        overflow: hidden;
+    }
+    .sl-roulette-viewport {
+        position: relative;
+        width: 100%;
+        height: 11.5rem;
+        overflow: hidden;
+        background-color: #0B0F17;
+        border-top: 1px solid #1E2736;
+        border-bottom: 1px solid #1E2736;
+        mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    }
+    .sl-roulette-marker {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 3px;
+        transform: translateX(-50%);
+        background: linear-gradient(to bottom, #FF7A1A, #FFD166, #FF7A1A);
+        box-shadow: 0 0 14px rgba(255, 122, 26, 0.9);
+        z-index: 10;
+        pointer-events: none;
+    }
+    .sl-roulette-marker::before,
+    .sl-roulette-marker::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        border-left: 8px solid transparent;
+        border-right: 8px solid transparent;
+    }
+    .sl-roulette-marker::before {
+        top: 0;
+        border-top: 9px solid #FF7A1A;
+    }
+    .sl-roulette-marker::after {
+        bottom: 0;
+        border-bottom: 9px solid #FF7A1A;
+    }
+    .sl-roulette-track {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        height: 100%;
+        padding: 0 0.75rem;
+        will-change: transform;
+    }
+    .sl-roulette-item {
+        flex: 0 0 156px;
+        width: 156px;
+        height: 9.25rem;
+        background: linear-gradient(180deg, #18202C 0%, #121822 100%);
+        border: 1px solid #283447;
+        border-radius: 0.75rem;
+        padding: 0.65rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .sl-roulette-item.is-winner {
+        border-color: #FF7A1A;
+        box-shadow: 0 0 22px rgba(255, 122, 26, 0.45);
+        transform: scale(1.04);
+    }
+    .sl-roulette-item img {
+        width: 100%;
+        height: 5.25rem;
+        object-fit: contain;
+    }
+    .sl-roulette-item-name {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #E5EAF2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    @@keyframes slRevealPop {
+        0% {
+            opacity: 0;
+            transform: scale(0.95) translateY(8px);
+        }
+        100% {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+    }
+    .sl-reveal-animate {
+        animation: slRevealPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+</style>
 
 <div class="mb-4">
     <p class="small fw-semibold text-primary mb-1">Apertura de cajas</p>
@@ -30,27 +137,77 @@
 
 @if (Model.Resultado is ActivoDigitalViewModel r)
 {
-    <section class="card overflow-hidden mb-4 @(Model.ResultadoEsSimulacion ? "border-info-subtle" : "border-success-subtle")" aria-live="polite">
+    var rutaGanadora = Url.Content("~/" + ImagenesDominio.Skin(r.Imagen, r.AtributosRareza));
+    var claseRarezaGanadora = TextosDominio.ClaseRareza(r.AtributosRareza);
+    var textoRarezaGanadora = TextosDominio.Rareza(r.AtributosRareza);
+
+    @* Fase 1: Animación de apertura (ruleta) *@
+    <section id="ruleta-apertura-box" class="sl-roulette-shell mb-4" aria-label="Animación de apertura de caja">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-4 py-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="spinner-grow spinner-grow-sm text-warning" id="ruleta-spinner" aria-hidden="true"></span>
+                <span class="fw-semibold text-body-emphasis" id="ruleta-estado-texto">
+                    @(Model.ResultadoEsSimulacion ? "Simulando apertura de caja…" : "Abriendo caja…")
+                </span>
+            </div>
+            <button type="button" id="btn-saltar-animacion" class="btn btn-sm btn-outline-secondary">
+                Saltar animación
+            </button>
+        </div>
+
+        <div class="sl-roulette-viewport">
+            <div class="sl-roulette-marker" aria-hidden="true"></div>
+            <div class="sl-roulette-track" id="ruleta-track"></div>
+        </div>
+
+        <div class="px-4 py-2 text-center">
+            <small class="text-body-secondary">El objeto que quede bajo la línea naranja será tu recompensa.</small>
+        </div>
+    </section>
+
+    @* Fase 2: Resultado final (oculto mientras gira la ruleta; visible sin JS gracias a noscript) *@
+    <noscript>
+        <style>#ruleta-apertura-box { display: none !important; } #resultado-final-caja { display: block !important; }</style>
+    </noscript>
+
+    <section id="resultado-final-caja"
+             class="card overflow-hidden mb-4 d-none @(Model.ResultadoEsSimulacion ? "border-info-subtle" : "border-success-subtle")"
+             aria-live="polite"
+             data-ganador-nombre="@r.Nombre"
+             data-ganador-imagen="@rutaGanadora"
+             data-ganador-rareza-clase="@claseRarezaGanadora"
+             data-ganador-rareza-texto="@textoRarezaGanadora">
         <div class="row g-0">
             <div class="col-12 col-sm-5 col-lg-4">
                 <div class="ratio ratio-4x3 h-100 bg-body-tertiary">
-                    <img src="@Url.Content("~/" + ImagenesDominio.Skin(r.Imagen, r.AtributosRareza))" alt="@r.Nombre" class="object-fit-cover" />
+                    <img src="@rutaGanadora" alt="@r.Nombre" class="object-fit-contain p-3" />
                 </div>
             </div>
             <div class="col">
                 <div class="card-body p-4">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            @if (Model.ResultadoEsSimulacion)
+                            {
+                                <span class="badge text-bg-info">Simulación</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-success">Has obtenido</span>
+                                <span class="small text-success fw-semibold">+20 XP · Añadida a tu inventario</span>
+                            }
+                        </div>
+                        <button type="button" id="btn-repetir-animacion" class="btn btn-sm btn-outline-secondary">
+                            Repetir animación
+                        </button>
+                    </div>
                     @if (Model.ResultadoEsSimulacion)
                     {
-                        <span class="badge text-bg-info mb-2">Simulación</span>
                         <p class="small text-body-secondary mb-1">No se ha cobrado ni guardado nada. Este es un resultado posible:</p>
-                    }
-                    else
-                    {
-                        <span class="badge text-bg-success mb-2">Has obtenido</span>
                     }
                     <h2 class="h4 mb-1">@r.Nombre</h2>
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                        <span class="badge @TextosDominio.ClaseRareza(r.AtributosRareza)">@TextosDominio.Rareza(r.AtributosRareza)</span>
+                        <span class="badge @claseRarezaGanadora">@textoRarezaGanadora</span>
                         <span class="small text-body-secondary">@r.Coleccion · @TextosDominio.Condicion(r.AtributosCondicion) · float <span class="cifra">@r.AtributosFloatVal.ToString("0.0000")</span></span>
                     </div>
                     <p class="small text-body-secondary mb-0">Valor estimado</p>
@@ -63,6 +220,18 @@
             </div>
         </div>
     </section>
+
+    @* Datos ocultos de los posibles objetos de la caja para alimentar la ruleta *@
+    <div id="ruleta-pool-items" class="d-none" aria-hidden="true">
+        @foreach (var p in Model.Probabilidades)
+        {
+            <span data-nombre="@p.Nombre"
+                  data-imagen="@Url.Content("~/" + ImagenesDominio.Skin(p.Imagen, p.Rareza))"
+                  data-rareza-clase="@TextosDominio.ClaseRareza(p.Rareza)"
+                  data-rareza-texto="@TextosDominio.Rareza(p.Rareza)"
+                  data-peso="@p.Porcentaje.ToString(System.Globalization.CultureInfo.InvariantCulture)"></span>
+        }
+    </div>
 }
 
 <div class="row g-3">
@@ -239,5 +408,134 @@
                 form.requestSubmit();
             });
         }
+
+        // Animación de ruleta al obtener resultado de caja
+        (function () {
+            var ruletaBox = document.getElementById('ruleta-apertura-box');
+            var resultadoCard = document.getElementById('resultado-final-caja');
+            var track = document.getElementById('ruleta-track');
+            var poolContainer = document.getElementById('ruleta-pool-items');
+            if (!ruletaBox || !resultadoCard || !track) return;
+
+            var ganador = {
+                nombre: resultadoCard.dataset.ganadorNombre || '',
+                imagen: resultadoCard.dataset.ganadorImagen || '',
+                rarezaClase: resultadoCard.dataset.ganadorRarezaClase || 'text-bg-secondary',
+                rarezaTexto: resultadoCard.dataset.ganadorRarezaTexto || ''
+            };
+
+            var pool = [];
+            if (poolContainer) {
+                poolContainer.querySelectorAll('span').forEach(function (el) {
+                    pool.push({
+                        nombre: el.dataset.nombre || '',
+                        imagen: el.dataset.imagen || '',
+                        rarezaClase: el.dataset.rarezaClase || 'text-bg-secondary',
+                        rarezaTexto: el.dataset.rarezaTexto || '',
+                        peso: Math.max(1, parseFloat(el.dataset.peso) || 1)
+                    });
+                });
+            }
+            if (pool.length === 0) pool.push(ganador);
+
+            function elegirAleatorioPonderado() {
+                var totalPeso = pool.reduce(function (acc, item) { return acc + item.peso; }, 0);
+                var r = Math.random() * totalPeso;
+                for (var i = 0; i < pool.length; i++) {
+                    r -= pool[i].peso;
+                    if (r <= 0) return pool[i];
+                }
+                return pool[0];
+            }
+
+            var TOTAL_SLOTS = 46;
+            var WINNER_INDEX = 38;
+            var ITEM_WIDTH = 156;
+            var ITEM_GAP = 12;
+            var PADDING_LEFT = 12;
+            var temporizadorReveal = null;
+            var temporizadorFinGiro = null;
+
+            function mostrarResultadoFinal() {
+                clearTimeout(temporizadorReveal);
+                clearTimeout(temporizadorFinGiro);
+                ruletaBox.classList.add('d-none');
+                resultadoCard.classList.remove('d-none');
+                resultadoCard.classList.add('sl-reveal-animate');
+            }
+
+            function iniciarRuleta() {
+                clearTimeout(temporizadorReveal);
+                clearTimeout(temporizadorFinGiro);
+
+                resultadoCard.classList.add('d-none');
+                resultadoCard.classList.remove('sl-reveal-animate');
+                ruletaBox.classList.remove('d-none');
+
+                var spinner = document.getElementById('ruleta-spinner');
+                var estadoTexto = document.getElementById('ruleta-estado-texto');
+                if (spinner) spinner.classList.remove('d-none');
+                if (estadoTexto) estadoTexto.textContent = 'Abriendo caja…';
+
+                track.innerHTML = '';
+                track.style.transition = 'none';
+                track.style.transform = 'translateX(0px)';
+
+                for (var i = 0; i < TOTAL_SLOTS; i++) {
+                    var item = (i === WINNER_INDEX) ? ganador : elegirAleatorioPonderado();
+                    var card = document.createElement('div');
+                    card.className = 'sl-roulette-item';
+                    if (i === WINNER_INDEX) card.dataset.winnerSlot = 'true';
+
+                    var badge = document.createElement('span');
+                    badge.className = 'badge align-self-start ' + item.rarezaClase;
+                    badge.style.fontSize = '0.65rem';
+                    badge.textContent = item.rarezaTexto;
+
+                    var img = document.createElement('img');
+                    img.src = item.imagen;
+                    img.alt = item.nombre;
+
+                    var title = document.createElement('div');
+                    title.className = 'sl-roulette-item-name';
+                    title.textContent = item.nombre;
+
+                    card.appendChild(badge);
+                    card.appendChild(img);
+                    card.appendChild(title);
+                    track.appendChild(card);
+                }
+
+                // Forzar reflow antes de lanzar la transición
+                void track.offsetWidth;
+
+                var viewportWidth = track.parentElement.clientWidth;
+                var centroTarjeta = PADDING_LEFT + WINNER_INDEX * (ITEM_WIDTH + ITEM_GAP) + (ITEM_WIDTH / 2);
+                var variacionNatural = (Math.random() - 0.5) * 44; // ligero desplazamiento dentro de la tarjeta ganadora
+                var destinoX = (viewportWidth / 2) - centroTarjeta + variacionNatural;
+
+                requestAnimationFrame(function () {
+                    track.style.transition = 'transform 4.2s cubic-bezier(0.12, 0.85, 0.18, 1)';
+                    track.style.transform = 'translateX(' + destinoX + 'px)';
+                });
+
+                temporizadorFinGiro = setTimeout(function () {
+                    var winnerCard = track.querySelector('[data-winner-slot="true"]');
+                    if (winnerCard) winnerCard.classList.add('is-winner');
+                    if (spinner) spinner.classList.add('d-none');
+                    if (estadoTexto) estadoTexto.textContent = '¡Recompensa obtenida!';
+
+                    temporizadorReveal = setTimeout(mostrarResultadoFinal, 950);
+                }, 4250);
+            }
+
+            var btnSaltar = document.getElementById('btn-saltar-animacion');
+            if (btnSaltar) btnSaltar.addEventListener('click', mostrarResultadoFinal);
+
+            var btnRepetir = document.getElementById('btn-repetir-animacion');
+            if (btnRepetir) btnRepetir.addEventListener('click', iniciarRuleta);
+
+            iniciarRuleta();
+        })();
     </script>
-}
+}

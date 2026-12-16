@@ -55,3 +55,12 @@ public partial class ResenaVendedorController
     /*PROTECTED REGION END*/
     }
 }
+
+public sealed class RankingVendedorItem
+{
+    public int VendedorId { get; set; }
+    public string NombreUsuario { get; set; } = string.Empty;
+    public double? NotaMedia { get; set; }
+    public int TotalResenas { get; set; }
+    public int TotalVentas { get; set; }
+}

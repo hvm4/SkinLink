@@ -288,7 +288,48 @@ public partial class ResenaVendedorController : Controller
     public async Task<IActionResult> FiltrarResenasVisiblesPorVendedor(int p_vendedorId)
     {
     /*PROTECTED REGION ID(ResenaVendedorController_FiltrarResenasVisiblesPorVendedor_GET_body) ENABLED START*/
-        return await MostrarResenasVendedorAsync(p_vendedorId > 0 ? p_vendedorId : null);
+        var resultado = await MostrarResenasVendedorAsync(p_vendedorId > 0 ? p_vendedorId : null);
+
+        if (p_vendedorId <= 0 && resultado is ViewResult viewResult && viewResult.Model is Skinlink.Web.ViewModels.ResenasVendedorPaginaViewModel pagina)
+        {
+            await using var unitOfWork = _formUnitOfWorkFactory.Create();
+            await unitOfWork.UsuarioRepository.ReadAllAsync();
+            var resenas = await unitOfWork.ResenaVendedorRepository.ReadAllAsync();
+            var ventas = await unitOfWork.VentaRepository.ReadAllAsync();
+
+            var ranking = new List<RankingVendedorItem>();
+            foreach (var opcion in pagina.Vendedores)
+            {
+                if (!int.TryParse(opcion.Value, out var vid) || vid <= 0) continue;
+
+                var resenasVendedor = resenas
+                    .Where(r => !r.Oculta && r.Vendedor?.Id == vid)
+                    .ToList();
+
+                var ventasCompletadas = ventas
+                    .Count(v => v.Vendedor?.Id == vid && v.EstadoVenta == EstadoVenta.Completada);
+
+                ranking.Add(new RankingVendedorItem
+                {
+                    VendedorId = vid,
+                    NombreUsuario = opcion.Text,
+                    NotaMedia = resenasVendedor.Count > 0 ? resenasVendedor.Average(r => r.Puntuacion) : null,
+                    TotalResenas = resenasVendedor.Count,
+                    TotalVentas = ventasCompletadas
+                });
+            }
+
+            ViewBag.RankingVendedores = ranking
+                .OrderByDescending(x => x.TotalResenas > 0)
+                .ThenByDescending(x => x.NotaMedia ?? 0.0)
+                .ThenByDescending(x => x.TotalResenas)
+                .ThenByDescending(x => x.TotalVentas)
+                .ThenBy(x => x.NombreUsuario, StringComparer.CurrentCultureIgnoreCase)
+                .Take(10)
+                .ToList();
+        }
+
+        return resultado;
     /*PROTECTED REGION END*/
     }
 

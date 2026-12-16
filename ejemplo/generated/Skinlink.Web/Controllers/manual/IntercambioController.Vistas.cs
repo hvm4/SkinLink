@@ -34,7 +34,7 @@ public partial class IntercambioController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Proponer(int? receptorId)
+    public async Task<IActionResult> Proponer(int? receptorId, int? activoId = null)
     {
         if (User.GetUsuarioId() is not int yo) return Challenge();
 
@@ -43,6 +43,25 @@ public partial class IntercambioController
         await uow.InventarioPrivadoRepository.ReadAllAsync();
         await uow.IntercambioRepository.ReadAllAsync();
         var activos = await uow.ActivoDigitalRepository.ReadAllAsync();
+
+        ActivoDigital? activoObjetivo = null;
+        if (activoId is int aid)
+        {
+            activoObjetivo = activos.FirstOrDefault(a => a.Id == aid);
+            var propietarioId = activoObjetivo?.Inventario?.Usuario?.Id;
+            if (propietarioId is int pid)
+            {
+                if (pid == yo)
+                {
+                    TempData["Error"] = "No puedes proponer un intercambio por una skin que ya te pertenece.";
+                    activoObjetivo = null;
+                }
+                else
+                {
+                    receptorId = pid;
+                }
+            }
+        }
 
         var candidatos = usuarios
             .Where(u => u.Id != yo && u.Estado == EstadoCuenta.Activo)
@@ -70,6 +89,19 @@ public partial class IntercambioController
             {
                 model.ReceptorNombre = receptor.NombreUsuario;
                 model.ActivosReceptor = ActivosIntercambiables(activos, id);
+
+                if (activoObjetivo is not null)
+                {
+                    if (model.ActivosReceptor.Any(a => a.Id == activoObjetivo.Id))
+                    {
+                        model.ActivoSolicitadoId = activoObjetivo.Id;
+                        model.ActivoSolicitadoNombre = activoObjetivo.Nombre;
+                    }
+                    else
+                    {
+                        TempData["Error"] = $"La skin «{activoObjetivo.Nombre}» ya no está disponible para intercambio.";
+                    }
+                }
             }
         }
 
@@ -93,7 +125,12 @@ public partial class IntercambioController
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             TempData["Error"] = this.MensajeDeError(ex);
-            return RedirectToAction(nameof(Proponer), new { receptorId = receptorId > 0 ? receptorId : (int?)null });
+            var primerSolicitado = solicitados?.FirstOrDefault();
+            return RedirectToAction(nameof(Proponer), new
+            {
+                receptorId = receptorId > 0 ? receptorId : (int?)null,
+                activoId = primerSolicitado is > 0 ? primerSolicitado : null
+            });
         }
     }
 

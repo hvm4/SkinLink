@@ -261,7 +261,7 @@
                 }
                 else
                 {
-                    <a asp-controller="Intercambio" asp-action="Proponer" class="btn sl-btn-pill px-4 py-2">
+                    <a asp-controller="Intercambio" asp-action="Proponer" asp-route-receptorId="@vendedorId" asp-route-activoId="@Model.Id" class="btn sl-btn-pill px-4 py-2">
                         Hacer oferta
                     </a>
                     <a asp-controller="Venta" asp-action="PonerALaVenta" class="btn sl-btn-pill px-4 py-2">
@@ -334,7 +334,7 @@
             }
             else
             {
-                <a asp-controller="Intercambio" asp-action="Proponer"
+                <a asp-controller="Intercambio" asp-action="Proponer" asp-route-receptorId="@vendedorId" asp-route-activoId="@Model.Id"
                    class="btn sl-btn-buy w-100 d-flex align-items-center justify-content-center gap-2">
                     <span>Ofrecer intercambio</span>
                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">

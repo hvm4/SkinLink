@@ -70,6 +70,10 @@ public sealed class ProponerIntercambioViewModel
 
     public string? ReceptorNombre { get; set; }
 
+    public int? ActivoSolicitadoId { get; set; }
+
+    public string? ActivoSolicitadoNombre { get; set; }
+
     public List<SelectListItem> Receptores { get; set; } = new();
 
     public List<ActivoIntercambioViewModel> MisActivos { get; set; } = new();

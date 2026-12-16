@@ -12,6 +12,15 @@
 
 <partial name="_MensajesOperacion" />
 
+@if (Model.ActivoSolicitadoNombre is not null && Model.ReceptorNombre is not null)
+{
+    <div class="alert alert-primary d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3" role="status">
+        <span>
+            Skin preseleccionada de <strong>@Model.ReceptorNombre</strong>: <strong>@Model.ActivoSolicitadoNombre</strong>. Ahora marca qué activos de tu inventario ofreces a cambio.
+        </span>
+    </div>
+}
+
 @* Paso 1: con quién *@
 <section class="card mb-3" aria-labelledby="proponer-paso1">
     <div class="card-body p-4">
@@ -103,6 +112,18 @@
 
             var form = document.getElementById('form-intercambio');
             if (!form) return;
+
+            var preseleccionadoId = '@(Model.ActivoSolicitadoId?.ToString() ?? "")';
+            if (preseleccionadoId) {
+                var checkboxObjetivo = form.querySelector('input[name="p_activosSolicitados_oids"][value="' + preseleccionadoId + '"]');
+                if (checkboxObjetivo) {
+                    checkboxObjetivo.checked = true;
+                    var tarjeta = checkboxObjetivo.closest('.card, label, .form-check');
+                    if (tarjeta) {
+                        tarjeta.classList.add('border-primary', 'shadow-sm');
+                    }
+                }
+            }
 
             var euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
             var lados = ['p_activosOfrecidos_oids', 'p_activosSolicitados_oids'];

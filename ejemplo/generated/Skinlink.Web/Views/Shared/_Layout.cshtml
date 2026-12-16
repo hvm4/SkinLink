@@ -1,3 +1,4 @@
+@inject ejemplo.Application.Abstractions.IUnitOfWorkFactory UnitOfWorkFactory
 <!DOCTYPE html>
 <html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name" data-bs-theme="dark">
 <head>
@@ -22,9 +23,24 @@
         var esMiPerfil = controladorActual == "Usuario" && accionActual == "Details" && idActual == User.GetUsuarioId()?.ToString();
         bool EsActual(string controlador, string accion) =>
             (controlador == controladorActual && accion == accionActual)
+            || (controlador == "Intercambio" && controladorActual == "Intercambio")
             || (controlador == "Usuario" && accion == "Perfil" && esMiPerfil);
         string ClaseEnlace(string controlador, string accion) => EsActual(controlador, accion) ? "nav-link active" : "nav-link";
         string? PaginaActual(string controlador, string accion) => EsActual(controlador, accion) ? "page" : null;
+
+        var accionIntercambios = User.EsAdministrador() ? "Index" : "MisIntercambios";
+
+        // Contador de ofertas de intercambio pendientes de respuesta para el usuario actual.
+        int intercambiosPendientes = 0;
+        if (User.Identity?.IsAuthenticated == true && User.GetUsuarioId() is int usuarioActualId)
+        {
+            await using var uowNav = UnitOfWorkFactory.Create();
+            await uowNav.UsuarioRepository.ReadAllAsync();
+            var todosIntercambios = await uowNav.IntercambioRepository.ReadAllAsync();
+            intercambiosPendientes = todosIntercambios.Count(i =>
+                i.Receptor?.Id == usuarioActualId &&
+                string.Equals(i.Estado.ToString(), "Pendiente", StringComparison.OrdinalIgnoreCase));
+        }
 
         // Saldo del monedero (solo usuarios con rol). Se carga una vez y se pinta en móvil y en escritorio.
         // El resultado del componente solo se puede escribir una vez, así que se pasa a texto para reutilizarlo.
@@ -67,7 +83,18 @@
                         @if (User.IsInRole(Roles.Usuario) || User.EsAdministrador())
                         {
                             <li class="nav-item"><a class="@ClaseEnlace("ActivoDigital", "FiltrarActivosEnVenta")" aria-current="@PaginaActual("ActivoDigital", "FiltrarActivosEnVenta")" asp-controller="ActivoDigital" asp-action="FiltrarActivosEnVenta" asp-route-p_usuarioId="0" asp-route-p_enVenta="false"><i class="bi bi-backpack me-1" aria-hidden="true"></i>Inventario</a></li>
-                            <li class="nav-item"><a class="@ClaseEnlace("Transaccion", "FiltrarTransaccionesPorRangoFechas")" aria-current="@PaginaActual("Transaccion", "FiltrarTransaccionesPorRangoFechas")" asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Movimientos</a></li>
+                            <li class="nav-item">
+                                <a class="@ClaseEnlace("Intercambio", accionIntercambios)" aria-current="@PaginaActual("Intercambio", accionIntercambios)" asp-controller="Intercambio" asp-action="@accionIntercambios">
+                                    <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Intercambios
+                                    @if (intercambiosPendientes > 0)
+                                    {
+                                        <span class="badge rounded-pill text-bg-danger ms-1 cifra" title="@intercambiosPendientes @(intercambiosPendientes == 1 ? "intercambio pendiente" : "intercambios pendientes")">
+                                            @intercambiosPendientes
+                                            <span class="visually-hidden">@(intercambiosPendientes == 1 ? "intercambio pendiente" : "intercambios pendientes")</span>
+                                        </span>
+                                    }
+                                </a>
+                            </li>
                         }
                         @if (User.EsAdministrador())
                         {
@@ -186,4 +213,4 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
-</html>
+</html>

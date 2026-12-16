@@ -51,7 +51,15 @@
                                 <dd class="col-7 mb-0 cifra">@v.FechaPublicacion.ToString("d")</dd>
                             </dl>
                             <div class="d-flex flex-wrap gap-2 mt-auto">
-                                <a asp-action="Details" asp-route-id="@v.Id" class="btn btn-outline-secondary">Detalles</a>
+                                @* Igual que en la portada: el detalle de la skin (vista propia) en lugar del detalle genérico de la venta. *@
+                                @if (v.ActivoDigitalId is int activoId)
+                                {
+                                    <a asp-controller="ActivoDigital" asp-action="Details" asp-route-id="@activoId" class="btn btn-outline-secondary">Detalles</a>
+                                }
+                                else
+                                {
+                                    <a asp-action="Details" asp-route-id="@v.Id" class="btn btn-outline-secondary">Detalles</a>
+                                }
                                 @if (puedeComprar)
                                 {
                                     <a asp-action="ProcesarCompraSkin" asp-route-p_oid="@v.Id" class="btn btn-outline-secondary">Comprar</a>

@@ -1,8 +1,31 @@
 @model Skinlink.Web.ViewModels.OperacionVentaViewModel
+@using Skinlink.Web.Utils
+@inject ejemplo.Application.Abstractions.IUnitOfWorkFactory UnitOfWorkFactory
 @{
     ViewData["Title"] = "Editar precio";
     var hayVentas = Model.Ventas.Any();
     var volverGestion = User.EsAdministrador();
+
+    await using var uow = UnitOfWorkFactory.Create();
+    var activosDb = await uow.ActivoDigitalRepository.ReadAllAsync();
+
+    var infoActivos = activosDb.ToDictionary(
+        a => a.Id,
+        a => new
+        {
+            Nombre = a.Nombre,
+            Detalle = string.Join(" · ", new[]
+            {
+                a.Coleccion,
+                a.Atributos is not null ? TextosDominio.Condicion(a.Atributos.Condicion) : null
+            }.Where(s => !string.IsNullOrWhiteSpace(s))),
+            Imagen = Url.Content("~/" + ImagenesDominio.Skin(a.Imagen, a.Atributos?.Rareza ?? default))
+        });
+
+    var ventaInicial = Model.Ventas.FirstOrDefault(v => v.VentaId == Model.VentaId);
+    var activoInicial = ventaInicial is not null && infoActivos.TryGetValue(ventaInicial.ActivoId, out var infoIni)
+        ? infoIni
+        : null;
 }
 
 <div class="mb-4">
@@ -45,10 +68,37 @@ else
                                 <option value="">Selecciona...</option>
                                 @foreach (var v in Model.Ventas)
                                 {
-                                    <option value="@v.VentaId" data-activo="@v.ActivoId" data-precio="@v.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-divisa="@v.Divisa" selected="@(Model.VentaId == v.VentaId)">@v.Texto</option>
+                                    infoActivos.TryGetValue(v.ActivoId, out var info);
+                                    <option value="@v.VentaId"
+                                            data-activo="@v.ActivoId"
+                                            data-precio="@v.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                            data-divisa="@v.Divisa"
+                                            data-imagen="@(info?.Imagen ?? Url.Content("~/" + ImagenesDominio.Skin(null, default)))"
+                                            data-nombre="@(info?.Nombre ?? v.Texto)"
+                                            data-detalle="@(info?.Detalle ?? string.Empty)"
+                                            selected="@(Model.VentaId == v.VentaId)">
+                                        @v.Texto
+                                    </option>
                                 }
                             </select>
                         </div>
+
+                        <div id="preview-skin-box" class="card bg-body-tertiary border mb-3 @(activoInicial is null ? "d-none" : "")">
+                            <div class="card-body p-3 d-flex flex-column flex-sm-row align-items-center gap-3">
+                                <div class="rounded-3 bg-dark-subtle border overflow-hidden flex-shrink-0 d-flex align-items-center justify-content-center"
+                                     style="width: 11rem; height: 6.5rem;">
+                                    <img id="preview-skin-img"
+                                         src="@(activoInicial?.Imagen ?? string.Empty)"
+                                         alt="@(activoInicial?.Nombre ?? string.Empty)"
+                                         class="w-100 h-100 object-fit-contain p-2" />
+                                </div>
+                                <div class="text-center text-sm-start">
+                                    <p id="preview-skin-nombre" class="fw-bold mb-1 text-body-emphasis">@(activoInicial?.Nombre ?? string.Empty)</p>
+                                    <p id="preview-skin-detalle" class="small text-body-secondary mb-0">@(activoInicial?.Detalle ?? string.Empty)</p>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="row g-3">
                             <div class="col-12 col-sm-6">
                                 <label for="p_nuevoPrecio_Valor" class="form-label">Nuevo precio</label>
@@ -96,14 +146,32 @@ else
             var divisa = document.getElementById('p_nuevoPrecio_Divisa');
             var precio = document.getElementById('p_nuevoPrecio_Valor');
             var actual = document.getElementById('precio-actual');
+            var previewBox = document.getElementById('preview-skin-box');
+            var previewImg = document.getElementById('preview-skin-img');
+            var previewNombre = document.getElementById('preview-skin-nombre');
+            var previewDetalle = document.getElementById('preview-skin-detalle');
             if (!select || !divisa) return;
-            // Propone el precio actual de la venta elegida (con el separador decimal de la cultura).
+
+            // Propone el precio actual de la venta elegida y actualiza la vista previa de la skin.
             function rellenar() {
                 var option = select.options[select.selectedIndex];
-                if (!option || !option.value) { if (actual) actual.textContent = '—'; return; }
+                if (!option || !option.value) {
+                    if (actual) actual.textContent = '—';
+                    if (previewBox) previewBox.classList.add('d-none');
+                    return;
+                }
                 if (option.dataset.divisa) divisa.value = option.dataset.divisa;
                 if (precio && option.dataset.precio) precio.value = option.dataset.precio.replace('.', precio.dataset.hariaDecimal || ',');
                 if (actual) actual.textContent = parseFloat(option.dataset.precio).toFixed(2) + ' ' + (option.dataset.divisa || '');
+                if (previewBox) {
+                    previewBox.classList.remove('d-none');
+                    if (previewImg && option.dataset.imagen) {
+                        previewImg.src = option.dataset.imagen;
+                        previewImg.alt = option.dataset.nombre || '';
+                    }
+                    if (previewNombre) previewNombre.textContent = option.dataset.nombre || '';
+                    if (previewDetalle) previewDetalle.textContent = option.dataset.detalle || '';
+                }
             }
             select.addEventListener('change', rellenar);
             if (select.value) rellenar();

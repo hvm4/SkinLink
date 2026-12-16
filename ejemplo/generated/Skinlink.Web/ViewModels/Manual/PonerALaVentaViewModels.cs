@@ -16,6 +16,7 @@ public sealed class ActivoParaVenderItem
     public string Detalle { get; set; } = string.Empty;
     public double PrecioEstimado { get; set; }
     public string Divisa { get; set; } = "EUR";
+    public string? Imagen { get; set; }
 
     public string? Motivo { get; set; }
 }
@@ -27,4 +28,5 @@ public sealed class VentaPublicadaItem
     public double Precio { get; set; }
     public string Divisa { get; set; } = "EUR";
     public DateTime FechaPublicacion { get; set; }
+    public string? Imagen { get; set; }
 }

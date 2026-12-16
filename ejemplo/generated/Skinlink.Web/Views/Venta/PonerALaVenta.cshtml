@@ -1,10 +1,45 @@
 @model Skinlink.Web.ViewModels.PonerALaVentaViewModel
+@using Skinlink.Web.Utils
+@inject ejemplo.Application.Abstractions.IUnitOfWorkFactory UnitOfWorkFactory
 @{
     ViewData["Title"] = "Poner a la venta";
     var vendibles = Model.Activos.Where(a => a.Motivo is null).ToList();
     var noVendibles = Model.Activos.Where(a => a.Motivo is not null).ToList();
     var seleccionado = vendibles.FirstOrDefault(a => a.Id == Model.ActivoId) ?? vendibles.FirstOrDefault();
     var separador = System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator;
+
+    await using var uow = UnitOfWorkFactory.Create();
+    var activosDb = await uow.ActivoDigitalRepository.ReadAllAsync();
+
+    var rutasPorId = activosDb.ToDictionary(
+        a => a.Id,
+        a => Url.Content("~/" + ImagenesDominio.Skin(a.Imagen, a.Atributos?.Rareza ?? default)));
+
+    var rutasPorNombre = activosDb
+        .GroupBy(a => a.Nombre, StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(
+            g => g.Key,
+            g =>
+            {
+                var primero = g.First();
+                return Url.Content("~/" + ImagenesDominio.Skin(primero.Imagen, primero.Atributos?.Rareza ?? default));
+            },
+            StringComparer.OrdinalIgnoreCase);
+
+    string RutaImagenActivo(int id, string? imagenExplicita, string? nombre)
+    {
+        if (!string.IsNullOrWhiteSpace(imagenExplicita))
+            return Url.Content("~/" + imagenExplicita.TrimStart('/'));
+        if (rutasPorId.TryGetValue(id, out var porId))
+            return porId;
+        if (!string.IsNullOrWhiteSpace(nombre) && rutasPorNombre.TryGetValue(nombre, out var porNombre))
+            return porNombre;
+        return Url.Content("~/" + ImagenesDominio.Skin(null, default));
+    }
+
+    var imagenSeleccionada = seleccionado is null
+        ? null
+        : RutaImagenActivo(seleccionado.Id, seleccionado.Imagen, seleccionado.Nombre);
 }
 
 <div class="mb-4">
@@ -40,10 +75,39 @@ else
                             <select id="p_activo_oid" name="p_activo_oid" class="form-select" required>
                                 @foreach (var activo in vendibles)
                                 {
-                                    <option value="@activo.Id" data-precio="@activo.PrecioEstimado.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)" data-divisa="@activo.Divisa" selected="@(activo.Id == seleccionado?.Id)">@activo.Nombre · @activo.Detalle · estimado @TextosDominio.Precio(activo.PrecioEstimado, activo.Divisa)</option>
+                                    var rutaImg = RutaImagenActivo(activo.Id, activo.Imagen, activo.Nombre);
+                                    <option value="@activo.Id"
+                                            data-precio="@activo.PrecioEstimado.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)"
+                                            data-divisa="@activo.Divisa"
+                                            data-imagen="@rutaImg"
+                                            data-nombre="@activo.Nombre"
+                                            data-detalle="@activo.Detalle"
+                                            selected="@(activo.Id == seleccionado?.Id)">
+                                        @activo.Nombre · @activo.Detalle · estimado @TextosDominio.Precio(activo.PrecioEstimado, activo.Divisa)
+                                    </option>
                                 }
                             </select>
                         </div>
+
+                        @if (seleccionado is not null && imagenSeleccionada is not null)
+                        {
+                            <div class="card bg-body-tertiary border mb-3">
+                                <div class="card-body p-3 d-flex flex-column flex-sm-row align-items-center gap-3">
+                                    <div class="rounded-3 bg-dark-subtle border overflow-hidden flex-shrink-0 d-flex align-items-center justify-content-center"
+                                         style="width: 11rem; height: 6.5rem;">
+                                        <img id="preview-skin-img"
+                                             src="@imagenSeleccionada"
+                                             alt="@seleccionado.Nombre"
+                                             class="w-100 h-100 object-fit-contain p-2" />
+                                    </div>
+                                    <div class="text-center text-sm-start">
+                                        <p id="preview-skin-nombre" class="fw-bold mb-1 text-body-emphasis">@seleccionado.Nombre</p>
+                                        <p id="preview-skin-detalle" class="small text-body-secondary mb-0">@seleccionado.Detalle</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
                         <div class="row g-3">
                             <div class="col-12 col-sm-6">
                                 <label for="p_precio_Valor" class="form-label">Precio de venta</label>
@@ -90,11 +154,18 @@ else
         <ul class="list-group list-group-flush rounded-bottom-4">
             @foreach (var venta in Model.VentasPublicadas)
             {
+                var imgVenta = RutaImagenActivo(0, venta.Imagen, venta.Activo);
                 <li class="list-group-item p-3 p-md-4">
-                    <div class="d-flex flex-column flex-md-row justify-content-md-between gap-2">
-                        <div>
-                            <p class="fw-semibold mb-0">@venta.Activo</p>
-                            <p class="small text-body-secondary mb-0">Venta <span class="cifra">#@venta.VentaId</span> · publicada el <span class="cifra">@venta.FechaPublicacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></p>
+                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-md-between gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <img src="@imgVenta"
+                                 alt="@venta.Activo"
+                                 class="rounded bg-body-tertiary border object-fit-contain p-1 flex-shrink-0"
+                                 style="width: 4.5rem; height: 3rem;" />
+                            <div>
+                                <p class="fw-semibold mb-0">@venta.Activo</p>
+                                <p class="small text-body-secondary mb-0">Venta <span class="cifra">#@venta.VentaId</span> · publicada el <span class="cifra">@venta.FechaPublicacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></p>
+                            </div>
                         </div>
                         <p class="cifra fs-5 fw-bold text-body-emphasis mb-0">@TextosDominio.Precio(venta.Precio, venta.Divisa)</p>
                     </div>
@@ -117,9 +188,16 @@ else
         <ul class="list-group list-group-flush rounded-bottom-4">
             @foreach (var activo in noVendibles)
             {
-                <li class="list-group-item p-3 p-md-4">
-                    <p class="fw-semibold mb-0">@activo.Nombre <span class="fw-normal small text-body-secondary">· @activo.Detalle</span></p>
-                    <p class="small text-body-secondary mb-0">@activo.Motivo</p>
+                var imgNoVendible = RutaImagenActivo(activo.Id, activo.Imagen, activo.Nombre);
+                <li class="list-group-item p-3 p-md-4 d-flex align-items-center gap-3">
+                    <img src="@imgNoVendible"
+                         alt="@activo.Nombre"
+                         class="rounded bg-body-tertiary border object-fit-contain p-1 flex-shrink-0"
+                         style="width: 4.5rem; height: 3rem;" />
+                    <div>
+                        <p class="fw-semibold mb-0">@activo.Nombre <span class="fw-normal small text-body-secondary">· @activo.Detalle</span></p>
+                        <p class="small text-body-secondary mb-0">@activo.Motivo</p>
+                    </div>
                 </li>
             }
         </ul>
@@ -130,19 +208,29 @@ else
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/haria-numbers.js" asp-append-version="true"></script>
     <script>
-        // Al cambiar de activo se propone su precio estimado y se actualiza el resumen.
+        // Al cambiar de activo se propone su precio estimado y se actualiza la vista previa.
         (function () {
             var select = document.getElementById('p_activo_oid');
             var precio = document.getElementById('p_precio_Valor');
             var divisa = document.getElementById('p_precio_Divisa');
             var resumen = document.getElementById('resumen-estimado');
+            var previewImg = document.getElementById('preview-skin-img');
+            var previewNombre = document.getElementById('preview-skin-nombre');
+            var previewDetalle = document.getElementById('preview-skin-detalle');
             if (!select || !precio || !divisa) return;
+
             select.addEventListener('change', function () {
                 var option = select.options[select.selectedIndex];
                 if (!option) return;
                 if (option.dataset.precio) precio.value = option.dataset.precio;
                 if (option.dataset.divisa) divisa.value = option.dataset.divisa;
                 if (resumen && option.dataset.precio) resumen.textContent = option.dataset.precio + ' ' + (option.dataset.divisa || '');
+                if (previewImg && option.dataset.imagen) {
+                    previewImg.src = option.dataset.imagen;
+                    previewImg.alt = option.dataset.nombre || '';
+                }
+                if (previewNombre && option.dataset.nombre) previewNombre.textContent = option.dataset.nombre;
+                if (previewDetalle && option.dataset.detalle) previewDetalle.textContent = option.dataset.detalle;
             });
         })();
     </script>

@@ -108,6 +108,7 @@ public sealed partial class UsuarioUseCase
                 },
                 EnVenta = false,
                 IdentificadorUnico = Guid.NewGuid().ToString("N"),
+                Imagen = activoBase.Imagen,
                 Inventario = inventario
             };
             await _unitOfWork.ActivoDigitalRepository.SaveAsync(result);

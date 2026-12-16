@@ -1,6 +1,7 @@
 @model CajaAperturaViewModel
 @using Microsoft.AspNetCore.Hosting
 @using Skinlink.Web.Utils
+@using Skinlink.Web.Utils.Security
 @inject IWebHostEnvironment Entorno
 @{
     ViewData["Title"] = Model.Caja.Nombre;
@@ -140,6 +141,7 @@
     var rutaGanadora = Url.Content("~/" + ImagenesDominio.Skin(r.Imagen, r.AtributosRareza));
     var claseRarezaGanadora = TextosDominio.ClaseRareza(r.AtributosRareza);
     var textoRarezaGanadora = TextosDominio.Rareza(r.AtributosRareza);
+    var xpGanada = esGratuita ? 25 : 20;
 
     @* Fase 1: Animación de apertura (ruleta) *@
     <section id="ruleta-apertura-box" class="sl-roulette-shell mb-4" aria-label="Animación de apertura de caja">
@@ -194,7 +196,7 @@
                             else
                             {
                                 <span class="badge text-bg-success">Has obtenido</span>
-                                <span class="small text-success fw-semibold">+20 XP · Añadida a tu inventario</span>
+                                <span class="small text-success fw-semibold">+@xpGanada XP · Añadida a tu inventario</span>
                             }
                         </div>
                         <button type="button" id="btn-repetir-animacion" class="btn btn-sm btn-outline-secondary">
@@ -313,9 +315,13 @@
                 <div class="d-grid gap-2 mt-4 mt-lg-auto pt-lg-4">
                     @if (puedeOperar && esGratuita)
                     {
-                        if (!gratuitaYaAbierta)
+                        if (!gratuitaYaAbierta && User.GetUsuarioId() is int usuarioId)
                         {
-                            <a asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria" class="btn btn-primary"><i class="bi bi-gift me-2" aria-hidden="true"></i>Abrir con la bonificación diaria</a>
+                            <form asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria" method="post" class="m-0 d-grid">
+                                <input type="hidden" name="p_oid" value="@usuarioId" />
+                                <input type="hidden" name="p_caja_oid" value="@caja.Id" />
+                                <button type="submit" class="btn btn-primary"><i class="bi bi-gift me-2" aria-hidden="true"></i>Abrir con la bonificación diaria</button>
+                            </form>
                         }
                         <form asp-action="SimularApertura" method="post" class="m-0 d-grid">
                             <input type="hidden" name="p_oid" value="@caja.Id" />

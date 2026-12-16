@@ -274,10 +274,6 @@ public partial class TransaccionController : Controller
 
         var model = new TransaccionFiltroTipoViewModel { Tipo = p_tipo };
 
-        // Sin parámetros en la URL: solo se muestra el formulario.
-        if (!Request.Query.ContainsKey("p_tipo"))
-            return View(model);
-
         // Administrador: 0 = movimientos de todos. Usuario normal: solo su propio monedero.
         int usuarioFiltro = 0;
         if (!User.EsAdministrador())
@@ -316,22 +312,22 @@ public partial class TransaccionController : Controller
             FechaFin = DateTime.Today
         };
 
-        // Sin parámetros en la URL: solo se muestra el formulario.
-        if (!Request.Query.ContainsKey("p_fechaInicio") && !Request.Query.ContainsKey("p_fechaFin"))
-            return View(model);
-
-        if (p_fechaInicio == default || p_fechaFin == default)
+        // Si el usuario indicó fechas en el formulario, se validan y sustituyen el rango por defecto.
+        if (Request.Query.ContainsKey("p_fechaInicio") || Request.Query.ContainsKey("p_fechaFin"))
         {
-            ModelState.AddModelError(string.Empty, "Indica la fecha de inicio y la de fin.");
-            return View(model);
-        }
+            if (p_fechaInicio == default || p_fechaFin == default)
+            {
+                ModelState.AddModelError(string.Empty, "Indica la fecha de inicio y la de fin.");
+                return View(model);
+            }
 
-        model.FechaInicio = p_fechaInicio.Date;
-        model.FechaFin = p_fechaFin.Date;
-        if (model.FechaInicio > model.FechaFin)
-        {
-            ModelState.AddModelError(string.Empty, "La fecha de inicio no puede ser posterior a la fecha de fin.");
-            return View(model);
+            model.FechaInicio = p_fechaInicio.Date;
+            model.FechaFin = p_fechaFin.Date;
+            if (model.FechaInicio > model.FechaFin)
+            {
+                ModelState.AddModelError(string.Empty, "La fecha de inicio no puede ser posterior a la fecha de fin.");
+                return View(model);
+            }
         }
 
         // Administrador: 0 = movimientos de todos. Usuario normal: solo su propio monedero.

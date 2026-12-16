@@ -1,0 +1,69 @@
+@model Skinlink.Web.ViewModels.UsuarioViewModel
+@{
+    ViewData["Title"] = "Editar datos de perfil";
+}
+
+<div class="mb-4">
+    <p class="small fw-semibold text-primary mb-1">Mi cuenta</p>
+    <h1 class="h2 mb-1">Editar datos de perfil</h1>
+    <p class="text-body-secondary mb-0">Actualiza tu nombre de usuario, correo electrónico, fecha de nacimiento, idioma o contraseña.</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-7">
+        <form asp-controller="Usuario" asp-action="EditarPerfil" method="post" class="card">
+            @Html.AntiForgeryToken()
+            <div class="card-body p-4">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="NombreUsuario" class="form-label">Nombre de usuario</label>
+                    <input asp-for="NombreUsuario" class="form-control" required />
+                    <span asp-validation-for="NombreUsuario" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Correo" class="form-label">Correo electrónico</label>
+                    <input asp-for="Correo" type="email" class="form-control" required />
+                    <span asp-validation-for="Correo" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="FechaNacimiento" class="form-label">Fecha de nacimiento</label>
+                        <input asp-for="FechaNacimiento" type="date" class="form-control" required />
+                        <span asp-validation-for="FechaNacimiento" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="Idioma" class="form-label">Idioma</label>
+                        <select asp-for="Idioma" class="form-select">
+                            <option value="es">Español (es)</option>
+                            <option value="en">Inglés (en)</option>
+                        </select>
+                        <span asp-validation-for="Idioma" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Contrasena" class="form-label">Nueva contraseña <span class="text-body-secondary fw-normal">(opcional)</span></label>
+                    <input asp-for="Contrasena" type="password" class="form-control" autocomplete="new-password" placeholder="Déjalo vacío para mantener tu contraseña actual" />
+                    <span asp-validation-for="Contrasena" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="TemaModoOscuro" class="form-check-input" />
+                    <label asp-for="TemaModoOscuro" class="form-check-label">Preferencia de modo oscuro</label>
+                </div>
+
+                <div class="d-grid d-sm-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                    <a asp-action="Perfil" class="btn btn-outline-secondary">Cancelar</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

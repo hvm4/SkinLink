@@ -1,4 +1,5 @@
 using System.Globalization;
+using ejemplo.Application.Services;
 using ejemplo.Domain.Entities;
 using ejemplo.Domain.ValueObjects;
 using Microsoft.AspNetCore.Authorization;
@@ -18,6 +19,93 @@ public partial class UsuarioController
         var id = User.GetUsuarioId();
         if (id is null) return Challenge();
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditarPerfil()
+    {
+        var id = User.GetUsuarioId();
+        if (id is null) return Challenge();
+
+        var entity = await _usuarioService.ReadOIDAsync(id.Value);
+        if (entity is null) return NotFound();
+
+        var model = UsuarioAssembler.ToViewModel(entity);
+        model.Contrasena = null;
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditarPerfil(UsuarioViewModel model)
+    {
+        var id = User.GetUsuarioId();
+        if (id is null) return Challenge();
+
+        QuitarCamposDelRegistro();
+        if (model.FechaNacimiento.Date > DateTime.Today)
+            ModelState.AddModelError(nameof(model.FechaNacimiento), "La fecha de nacimiento no puede ser futura.");
+
+        await using var unitOfWork = _formUnitOfWorkFactory.Create();
+        var service = new UsuarioService(unitOfWork);
+        var entity = await service.ReadOIDUsuarioDefaultAsync(id.Value);
+        if (entity is null) return NotFound();
+
+        if (!string.Equals(entity.Correo?.Trim(), model.Correo?.Trim(), StringComparison.OrdinalIgnoreCase)
+            && await CorreoEnUsoAsync(model.Correo))
+        {
+            ModelState.AddModelError(nameof(model.Correo), "Ya existe una cuenta con ese correo.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            model.Id = entity.Id;
+            return View(model);
+        }
+
+        await unitOfWork.BeginTransactionAsync("MVC.Usuario.EditarPerfil");
+        try
+        {
+            var nuevaContrasena = string.IsNullOrWhiteSpace(model.Contrasena)
+                ? entity.Contrasena
+                : model.Contrasena;
+
+            await service.ModifyAsync(
+                entity.Id,
+                model.NombreUsuario.Trim(),
+                model.Correo.Trim(),
+                nuevaContrasena,
+                model.FechaNacimiento,
+                entity.Estado,
+                entity.Nivel,
+                entity.Experiencia,
+                entity.FechaUltimoLogin,
+                model.TemaModoOscuro,
+                model.Idioma,
+                entity.Verificado,
+                null!,
+                null!);
+
+            entity = await service.ReadOIDUsuarioDefaultAsync(entity.Id)
+                ?? throw new InvalidOperationException("No se encontró el usuario actualizado.");
+            await service.ModifierUsuarioDefaultAsync(entity);
+            await unitOfWork.CommitAsync();
+
+            var rolSesion = entity is Administrador ? "Administrador" : "Usuario";
+            await HariaWebAuthentication.SignInAsync(HttpContext, rolSesion, entity.Id, entity);
+            HttpContext.Session.SetUser(UsuarioAssembler.ToViewModel(entity));
+
+            TempData["Exito"] = "Los datos de tu perfil se han actualizado correctamente.";
+            return RedirectToAction(nameof(Details), new { id = entity.Id });
+        }
+        catch (Exception error)
+        {
+            await unitOfWork.RollbackAsync();
+            if (error is OperationCanceledException) throw;
+            _logger.LogError(error, "No se han podido guardar los datos del perfil.");
+            ModelState.AddModelError(string.Empty, "No se han podido guardar los cambios.");
+            return View(model);
+        }
     }
 
     [HttpGet]

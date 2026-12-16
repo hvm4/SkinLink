@@ -107,7 +107,21 @@
                     }
                 </p>
 
-                <h3 class="h6 text-body-secondary mb-2">Datos de la cuenta</h3>
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <h3 class="h6 text-body-secondary mb-0">Datos de la cuenta</h3>
+                    @if (Model.EsMiPerfil)
+                    {
+                        <a asp-controller="Usuario" asp-action="EditarPerfil" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Editar datos
+                        </a>
+                    }
+                    else if (esAdminActual)
+                    {
+                        <a asp-controller="@(Model.EsAdministrador ? "Administrador" : "Usuario")" asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Editar datos
+                        </a>
+                    }
+                </div>
                 <dl class="row small mb-0">
                     <dt class="col-5 fw-normal text-body-secondary">Correo</dt>
                     <dd class="col-7 text-break">@u.Correo</dd>

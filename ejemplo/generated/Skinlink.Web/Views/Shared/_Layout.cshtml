@@ -9,6 +9,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+    @* Iconos oficiales de Bootstrap, desde el mismo CDN que Bootstrap. *@
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" crossorigin="anonymous" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Skinlink.Web.styles.css" asp-append-version="true" />
 </head>
@@ -51,37 +53,37 @@
                 }
                 @if (User.Identity?.IsAuthenticated != true)
                 {
-                    <a class="btn btn-primary btn-sm ms-auto me-2 d-xl-none" asp-controller="Usuario" asp-action="Register">Crear cuenta</a>
+                    <a class="btn btn-primary btn-sm ms-auto me-2 d-xl-none" asp-controller="Usuario" asp-action="Register"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Crear cuenta</a>
                 }
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="Mostrar u ocultar navegación">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="mainNavigation">
                     <ul class="navbar-nav mx-xl-auto mb-2 mb-xl-0">
-                        <li class="nav-item"><a class="@ClaseEnlace("Home", "Index")" aria-current="@PaginaActual("Home", "Index")" asp-controller="Home" asp-action="Index">Inicio</a></li>
+                        <li class="nav-item"><a class="@ClaseEnlace("Home", "Index")" aria-current="@PaginaActual("Home", "Index")" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door me-1" aria-hidden="true"></i>Inicio</a></li>
                         @* Menú según el rol. El menú solo muestra enlaces: el acceso lo controla [Authorize]. *@
-                        <li class="nav-item"><a class="@ClaseEnlace("ActivoDigital", "Buscar")" aria-current="@PaginaActual("ActivoDigital", "Buscar")" asp-controller="ActivoDigital" asp-action="Buscar">Activos</a></li>
-                        <li class="nav-item"><a class="@ClaseEnlace("CajaMisteriosa", "Buscar")" aria-current="@PaginaActual("CajaMisteriosa", "Buscar")" asp-controller="CajaMisteriosa" asp-action="Buscar">Cajas</a></li>
+                        <li class="nav-item"><a class="@ClaseEnlace("ActivoDigital", "Buscar")" aria-current="@PaginaActual("ActivoDigital", "Buscar")" asp-controller="ActivoDigital" asp-action="Buscar"><i class="bi bi-shop me-1" aria-hidden="true"></i>Activos</a></li>
+                        <li class="nav-item"><a class="@ClaseEnlace("CajaMisteriosa", "Buscar")" aria-current="@PaginaActual("CajaMisteriosa", "Buscar")" asp-controller="CajaMisteriosa" asp-action="Buscar"><i class="bi bi-box-seam me-1" aria-hidden="true"></i>Cajas</a></li>
                         @if (User.IsInRole(Roles.Usuario) || User.EsAdministrador())
                         {
-                            <li class="nav-item"><a class="@ClaseEnlace("ActivoDigital", "FiltrarActivosEnVenta")" aria-current="@PaginaActual("ActivoDigital", "FiltrarActivosEnVenta")" asp-controller="ActivoDigital" asp-action="FiltrarActivosEnVenta" asp-route-p_usuarioId="0" asp-route-p_enVenta="false">Inventario</a></li>
-                            <li class="nav-item"><a class="@ClaseEnlace("Transaccion", "FiltrarTransaccionesPorRangoFechas")" aria-current="@PaginaActual("Transaccion", "FiltrarTransaccionesPorRangoFechas")" asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas">Movimientos</a></li>
+                            <li class="nav-item"><a class="@ClaseEnlace("ActivoDigital", "FiltrarActivosEnVenta")" aria-current="@PaginaActual("ActivoDigital", "FiltrarActivosEnVenta")" asp-controller="ActivoDigital" asp-action="FiltrarActivosEnVenta" asp-route-p_usuarioId="0" asp-route-p_enVenta="false"><i class="bi bi-backpack me-1" aria-hidden="true"></i>Inventario</a></li>
+                            <li class="nav-item"><a class="@ClaseEnlace("Transaccion", "FiltrarTransaccionesPorRangoFechas")" aria-current="@PaginaActual("Transaccion", "FiltrarTransaccionesPorRangoFechas")" asp-controller="Transaccion" asp-action="FiltrarTransaccionesPorRangoFechas"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Movimientos</a></li>
                         }
                         @if (User.EsAdministrador())
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administración</a>
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Administración</a>
                                 <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-controller="Usuario" asp-action="Index">Usuarios</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Usuario" asp-action="FiltrarUsuariosPorEstado">Filtrar usuarios por estado</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Administrador" asp-action="ActualizarEstadoKYC">Actualizar estado KYC</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Administrador" asp-action="Index">Administradores</a></li>
-                                    <li><a class="dropdown-item" asp-controller="RegistroAuditoria" asp-action="Index">Registro de auditoría</a></li>
-                                    <li><a class="dropdown-item" asp-controller="ArticuloCatalogo" asp-action="Descuento">Descuentos del catálogo</a></li>
-                                    <li><a class="dropdown-item" asp-controller="ResenaVendedor" asp-action="Moderacion">Moderación de reseñas</a></li>
-                                    <li><a class="dropdown-item" asp-controller="ConfiguracionSistema" asp-action="Comision">Comisión de mercado</a></li>
-                                    <li><a class="dropdown-item" asp-controller="InventarioPrivado" asp-action="Visibilidad">Visibilidad de inventarios</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Home" asp-action="Index">Todas las entidades</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Usuario" asp-action="Index"><i class="bi bi-people me-2" aria-hidden="true"></i>Usuarios</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Usuario" asp-action="FiltrarUsuariosPorEstado"><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filtrar usuarios por estado</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Administrador" asp-action="ActualizarEstadoKYC"><i class="bi bi-person-check me-2" aria-hidden="true"></i>Actualizar estado KYC</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Administrador" asp-action="Index"><i class="bi bi-person-badge me-2" aria-hidden="true"></i>Administradores</a></li>
+                                    <li><a class="dropdown-item" asp-controller="RegistroAuditoria" asp-action="Index"><i class="bi bi-journal-text me-2" aria-hidden="true"></i>Registro de auditoría</a></li>
+                                    <li><a class="dropdown-item" asp-controller="ArticuloCatalogo" asp-action="Descuento"><i class="bi bi-percent me-2" aria-hidden="true"></i>Descuentos del catálogo</a></li>
+                                    <li><a class="dropdown-item" asp-controller="ResenaVendedor" asp-action="Moderacion"><i class="bi bi-chat-square-text me-2" aria-hidden="true"></i>Moderación de reseñas</a></li>
+                                    <li><a class="dropdown-item" asp-controller="ConfiguracionSistema" asp-action="Comision"><i class="bi bi-cash-coin me-2" aria-hidden="true"></i>Comisión de mercado</a></li>
+                                    <li><a class="dropdown-item" asp-controller="InventarioPrivado" asp-action="Visibilidad"><i class="bi bi-eye me-2" aria-hidden="true"></i>Visibilidad de inventarios</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Home" asp-action="Index"><i class="bi bi-grid-3x3-gap me-2" aria-hidden="true"></i>Todas las entidades</a></li>
                                 </ul>
                             </li>
                         }
@@ -140,14 +142,14 @@
                             }
                         </span>
                         <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
-                            <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Cerrar sesión</button>
                         </form>
                     }
                     else
                     {
-                        <span class="texto-seguro small d-none d-xl-inline">18+ · Login / Registro seguro</span>
-                        <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
-                        <a class="btn btn-primary d-none d-xl-inline-block" asp-controller="Usuario" asp-action="Register">Crear cuenta</a>
+                        <span class="texto-seguro small d-none d-xl-inline"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>18+ · Login / Registro seguro</span>
+                        <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Login"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Iniciar sesión</a>
+                        <a class="btn btn-primary d-none d-xl-inline-block" asp-controller="Usuario" asp-action="Register"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Crear cuenta</a>
                     }
                     </div>
                 </div>
@@ -174,7 +176,7 @@
     <footer class="border-top bg-navegacion py-4 mt-auto">
         <div class="container d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 small text-body-secondary text-center">
             <span>&copy; @DateTime.Now.Year SkinLink</span>
-            <span class="texto-seguro">18+ · Login / Registro seguro</span>
+            <span class="texto-seguro"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>18+ · Login / Registro seguro</span>
             <a asp-controller="Home" asp-action="Privacy" class="link-secondary">Privacidad</a>
         </div>
     </footer>
@@ -184,4 +186,4 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
-</html>
+</html>

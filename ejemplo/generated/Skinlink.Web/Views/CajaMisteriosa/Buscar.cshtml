@@ -12,15 +12,21 @@
         <h1 class="h2 mb-1">Cajas misteriosas</h1>
         <p class="text-body-secondary mb-0">Busca por nombre o filtra por estado y precio de apertura para consultar sus probabilidades.</p>
     </div>
-    @if (User.IsInRole(Roles.Usuario))
+    @* La caja gratuita deja de ofrecerse hasta mañana una vez abierta. *@
+    @if (User.IsInRole(Roles.Usuario) && !Model.RecompensaReclamadaHoy)
     {
         <div class="d-grid d-sm-flex gap-2">
-            <a asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria" class="btn btn-outline-secondary">Caja gratuita diaria</a>
+            <a asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria" class="btn btn-outline-secondary"><i class="bi bi-gift me-2" aria-hidden="true"></i>Caja gratuita diaria</a>
         </div>
     }
 </div>
 
 <partial name="_MensajesOperacion" />
+
+@if (Model.RecompensaReclamadaHoy && User.IsInRole(Roles.Usuario))
+{
+    <div class="alert alert-info small"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>Ya has abierto la caja gratuita de hoy. Volverá a aparecer mañana.</div>
+}
 
 @* Buscador por nombre *@
 <form asp-action="Buscar" method="get" class="card mb-3">
@@ -28,7 +34,7 @@
         <label for="p_nombre" class="form-label small text-body-secondary mb-1">Buscar caja por nombre</label>
         <div class="input-group">
             <input id="p_nombre" name="p_nombre" value="@Model.Nombre" class="form-control" placeholder="p. ej. Caja Élite, Phoenix, Armería..." />
-            <button type="submit" class="btn btn-primary px-4">Buscar</button>
+            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-search me-2" aria-hidden="true"></i>Buscar</button>
             @if (hayFiltroActivo)
             {
                 <a asp-action="Buscar" class="btn btn-outline-secondary">Limpiar filtros</a>
@@ -39,7 +45,7 @@
 
 @* En móvil los filtros se pliegan; desde md siempre se ven. *@
 <button type="button" class="btn btn-outline-secondary w-100 d-md-none mb-3" data-bs-toggle="collapse" data-bs-target="#filtros-cajas" aria-expanded="@(!hayFiltroActivo ? "true" : "false")" aria-controls="filtros-cajas">
-    Filtros
+    <i class="bi bi-funnel me-2" aria-hidden="true"></i>Filtros
 </button>
 
 <div id="filtros-cajas" class="collapse d-md-block @(!hayFiltroActivo ? "show" : "")">
@@ -127,7 +133,7 @@
                             <p class="small text-body-secondary mb-0">Precio de apertura</p>
                             <p class="cifra fs-4 fw-bold text-body-emphasis mb-3">@TextosDominio.Precio(caja.PrecioAperturaValor, caja.PrecioAperturaDivisa)</p>
                             <div class="d-grid mt-auto">
-                                <a asp-action="Abrir" asp-route-id="@caja.Id" class="btn btn-outline-secondary stretched-link">Ver probabilidades y abrir</a>
+                                <a asp-action="Abrir" asp-route-id="@caja.Id" class="btn btn-outline-secondary stretched-link"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>Ver probabilidades y abrir</a>
                             </div>
                         </div>
                     </article>
@@ -135,4 +141,4 @@
             }
         </div>
     }
-}
+}

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ejemplo.Domain.Entities;
 using Skinlink.Web.Assemblers;
+using Skinlink.Web.Utils;
 using Skinlink.Web.Utils.Security;
 using Skinlink.Web.ViewModels;
 
@@ -71,7 +72,10 @@ public partial class CajaMisteriosaController
     private async Task<IActionResult> MostrarBusquedaCajasAsync(CajaBusquedaViewModel model, string filtro, IEnumerable<CajaMisteriosa> resultados)
     {
         model.FiltroAplicado = filtro;
+        model.RecompensaReclamadaHoy = await RecompensaDiaria.ReclamadaHoyAsync(_formUnitOfWorkFactory, User);
         model.Resultados = resultados
+            // La caja gratuita desaparece del listado hasta el día siguiente una vez abierta.
+            .Where(c => !model.RecompensaReclamadaHoy || (c.PrecioApertura?.Valor ?? 0) > 0)
             .OrderBy(c => c.PrecioApertura?.Valor ?? 0)
             .Select(CajaMisteriosaAssembler.ToViewModel)
             .ToList();
@@ -128,6 +132,7 @@ public partial class CajaMisteriosaController
             var usuario = await uow.UsuarioRepository.ReadAsync(usuarioId); // carga su monedero
             model.SaldoUsuario = usuario?.Monedero?.SaldoDisponible?.Valor;
             model.DivisaUsuario = usuario?.Monedero?.SaldoDisponible?.Divisa;
+            model.RecompensaReclamadaHoy = RecompensaDiaria.ReclamadaHoy(usuario?.FechaUltimaRecompensa);
         }
 
         return View("Abrir", model);
@@ -151,4 +156,4 @@ public partial class CajaMisteriosaController
             ModelState.AddModelError(nameof(model.Probabilidades),
                 $"Las probabilidades deben sumar 100 % (ahora suman {suma:0.##} %).");
     }
-}
+}

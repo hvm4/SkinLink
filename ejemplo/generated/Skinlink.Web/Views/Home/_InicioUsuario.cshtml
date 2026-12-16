@@ -7,6 +7,7 @@
     var yo = User.GetUsuarioId();
     var imagenes = ViewData["ImagenesActivos"] as Dictionary<int, string>;
     var ventasDestacadas = Model ?? new List<Skinlink.Web.ViewModels.VentaViewModel>();
+    var recompensaReclamadaHoy = ViewData["RecompensaReclamadaHoy"] as bool? == true;
 }
 
 @if (conSesion && !esUsuario)
@@ -48,13 +49,13 @@ else
                 <div class="d-grid d-sm-flex gap-2">
                     @if (conSesion)
                     {
-                        <a class="btn btn-primary" asp-controller="ActivoDigital" asp-action="Buscar">Explorar catálogo</a>
-                        <a class="btn btn-outline-secondary bg-dark bg-opacity-50" asp-controller="Usuario" asp-action="Perfil">Ver mi perfil</a>
+                        <a class="btn btn-primary" asp-controller="ActivoDigital" asp-action="Buscar"><i class="bi bi-search me-2" aria-hidden="true"></i>Explorar catálogo</a>
+                        <a class="btn btn-outline-secondary bg-dark bg-opacity-50" asp-controller="Usuario" asp-action="Perfil"><i class="bi bi-person-circle me-2" aria-hidden="true"></i>Ver mi perfil</a>
                     }
                     else
                     {
-                        <a class="btn btn-primary" asp-controller="ActivoDigital" asp-action="Buscar">Explorar catálogo</a>
-                        <a class="btn btn-outline-secondary bg-dark bg-opacity-50" asp-controller="Usuario" asp-action="Register">Crear cuenta</a>
+                        <a class="btn btn-primary" asp-controller="ActivoDigital" asp-action="Buscar"><i class="bi bi-search me-2" aria-hidden="true"></i>Explorar catálogo</a>
+                        <a class="btn btn-outline-secondary bg-dark bg-opacity-50" asp-controller="Usuario" asp-action="Register"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Crear cuenta</a>
                     }
                 </div>
             </div>
@@ -107,7 +108,7 @@ else
                                     }
                                     @if (puedeComprar)
                                     {
-                                        <a asp-controller="Venta" asp-action="ProcesarCompraSkin" asp-route-p_oid="@v.Id" class="btn btn-primary position-relative z-1">Comprar</a>
+                                        <a asp-controller="Venta" asp-action="ProcesarCompraSkin" asp-route-p_oid="@v.Id" class="btn btn-primary position-relative z-1"><i class="bi bi-cart me-2" aria-hidden="true"></i>Comprar</a>
                                     }
                                 </div>
                             </div>
@@ -119,23 +120,27 @@ else
     }
 
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 mb-4">
-        <div class="col">
-            <div class="card h-100">
-                <div class="card-body p-4 d-flex flex-column">
-                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                        <h2 class="h5 mb-0">Recoge tu recompensa diaria</h2>
-                        <span class="badge text-bg-primary">XP gratis</span>
+        @* Una vez reclamada, la caja gratuita no vuelve a ofrecerse hasta el día siguiente. *@
+        @if (!recompensaReclamadaHoy)
+        {
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <h2 class="h5 mb-0"><i class="bi bi-gift text-primary me-2" aria-hidden="true"></i>Recoge tu recompensa diaria</h2>
+                            <span class="badge text-bg-primary">XP gratis</span>
+                        </div>
+                        <p class="text-body-secondary">Una vez al día puedes abrir gratis una caja misteriosa: recibes una skin en tu inventario y experiencia.</p>
+                        <a class="btn @(conSesion ? "btn-primary" : "btn-outline-secondary") mt-auto" asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria">Reclamar bonificación</a>
                     </div>
-                    <p class="text-body-secondary">Una vez al día puedes abrir gratis una caja misteriosa: recibes una skin en tu inventario y experiencia.</p>
-                    <a class="btn @(conSesion ? "btn-primary" : "btn-outline-secondary") mt-auto" asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria">Reclamar bonificación</a>
                 </div>
             </div>
-        </div>
+        }
         <div class="col">
             <div class="card h-100">
                 <div class="card-body p-4 d-flex flex-column">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                        <h2 class="h5 mb-0">Cajas misteriosas</h2>
+                        <h2 class="h5 mb-0"><i class="bi bi-box-seam text-primary me-2" aria-hidden="true"></i>Cajas misteriosas</h2>
                         <span class="badge text-bg-success">Probabilidades verificadas</span>
                     </div>
                     <p class="text-body-secondary">Consulta las cajas activas, su precio de apertura y lo que puede tocarte en cada una.</p>
@@ -146,7 +151,7 @@ else
         <div class="col">
             <div class="card h-100">
                 <div class="card-body p-4 d-flex flex-column">
-                    <h2 class="h5 mb-2">Reputación de vendedores</h2>
+                    <h2 class="h5 mb-2"><i class="bi bi-star text-primary me-2" aria-hidden="true"></i>Reputación de vendedores</h2>
                     <p class="text-body-secondary">Lee las valoraciones públicas de cada vendedor antes de comprar.</p>
                     <a class="btn btn-outline-secondary mt-auto" asp-controller="ResenaVendedor" asp-action="FiltrarResenasVisiblesPorVendedor">Ver reputación</a>
                 </div>
@@ -161,10 +166,13 @@ else
             <div class="col">
                 <div class="card h-100">
                     <div class="card-body p-4">
-                        <h3 class="h6 text-body-secondary mb-3">Mi cuenta</h3>
+                        <h3 class="h6 text-body-secondary mb-3"><i class="bi bi-person me-2" aria-hidden="true"></i>Mi cuenta</h3>
                         <ul class="list-unstyled d-grid gap-2 mb-0">
                             <li><a asp-controller="Usuario" asp-action="Perfil">Mi perfil</a></li>
-                            <li><a asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria">Reclamar la recompensa diaria</a></li>
+                            @if (!recompensaReclamadaHoy)
+                            {
+                                <li><a asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria">Reclamar la recompensa diaria</a></li>
+                            }
                             <li><a asp-controller="InventarioPrivado" asp-action="Visibilidad">Visibilidad de mi inventario</a></li>
                             <li><a asp-controller="ActivoDigital" asp-action="FiltrarActivosEnVenta" asp-route-p_usuarioId="0" asp-route-p_enVenta="false">Mis activos guardados</a></li>
                         </ul>
@@ -174,7 +182,7 @@ else
             <div class="col">
                 <div class="card h-100">
                     <div class="card-body p-4">
-                        <h3 class="h6 text-body-secondary mb-3">Monedero</h3>
+                        <h3 class="h6 text-body-secondary mb-3"><i class="bi bi-wallet2 me-2" aria-hidden="true"></i>Monedero</h3>
                         <ul class="list-unstyled d-grid gap-2 mb-0">
                             <li><a asp-controller="Monedero" asp-action="DepositarFondos">Depositar fondos</a></li>
                             <li><a asp-controller="Monedero" asp-action="RetirarSaldoWallet">Retirar saldo</a></li>
@@ -187,7 +195,7 @@ else
             <div class="col">
                 <div class="card h-100">
                     <div class="card-body p-4">
-                        <h3 class="h6 text-body-secondary mb-3">Comprar</h3>
+                        <h3 class="h6 text-body-secondary mb-3"><i class="bi bi-cart me-2" aria-hidden="true"></i>Comprar</h3>
                         <ul class="list-unstyled d-grid gap-2 mb-0">
                             <li><a asp-controller="ActivoDigital" asp-action="Buscar">Buscar activos</a></li>
                             <li><a asp-controller="Venta" asp-action="ProcesarCompraSkin">Comprar una skin</a></li>
@@ -201,7 +209,7 @@ else
             <div class="col">
                 <div class="card h-100">
                     <div class="card-body p-4">
-                        <h3 class="h6 text-body-secondary mb-3">Vender</h3>
+                        <h3 class="h6 text-body-secondary mb-3"><i class="bi bi-tag me-2" aria-hidden="true"></i>Vender</h3>
                         <ul class="list-unstyled d-grid gap-2 mb-0">
                             <li><a asp-controller="Venta" asp-action="PonerALaVenta">Poner a la venta y mis ventas</a></li>
                             <li><a asp-controller="Venta" asp-action="EditarPrecio">Editar el precio de una venta</a></li>
@@ -213,7 +221,7 @@ else
             <div class="col">
                 <div class="card h-100">
                     <div class="card-body p-4">
-                        <h3 class="h6 text-body-secondary mb-3">Intercambios y favoritos</h3>
+                        <h3 class="h6 text-body-secondary mb-3"><i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Intercambios y favoritos</h3>
                         <ul class="list-unstyled d-grid gap-2 mb-0">
                             <li><a asp-controller="Intercambio" asp-action="MisIntercambios">Mis intercambios</a></li>
                             <li><a asp-controller="Intercambio" asp-action="Proponer">Proponer un intercambio</a></li>
@@ -225,7 +233,7 @@ else
             <div class="col">
                 <div class="card h-100">
                     <div class="card-body p-4">
-                        <h3 class="h6 text-body-secondary mb-3">Reseñas</h3>
+                        <h3 class="h6 text-body-secondary mb-3"><i class="bi bi-star me-2" aria-hidden="true"></i>Reseñas</h3>
                         <ul class="list-unstyled d-grid gap-2 mb-0">
                             <li><a asp-controller="ResenaVendedor" asp-action="FiltrarResenasVisiblesPorVendedor">Reputación de vendedores</a></li>
                             <li><a asp-controller="ResenaVendedor" asp-action="Create">Valorar a un vendedor</a></li>
@@ -235,4 +243,4 @@ else
             </div>
         </div>
     }
-}
+}

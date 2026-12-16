@@ -12,6 +12,9 @@
     var puedeOperar = Model.Autenticado && caja.Activa && Model.Probabilidades.Count > 0;
     // Las cajas gratuitas solo se abren una vez al día, desde la bonificación diaria.
     var esGratuita = caja.PrecioAperturaValor <= 0;
+    var gratuitaYaAbierta = esGratuita && Model.RecompensaReclamadaHoy;
+    // Saldo que quedaría tras pagar, para la ventana de confirmación.
+    var saldoTras = Model.SaldoUsuario is double saldoActual ? TextosDominio.Precio(saldoActual - caja.PrecioAperturaValor, Model.DivisaUsuario) : null;
 }
 
 <div class="mb-4">
@@ -114,7 +117,11 @@
                 {
                     <p class="small text-body-secondary mb-0">Tu saldo: <span class="cifra">@TextosDominio.Precio(miSaldo, Model.DivisaUsuario)</span></p>
                 }
-                @if (puedeOperar && esGratuita)
+                @if (puedeOperar && gratuitaYaAbierta)
+                {
+                    <div class="alert alert-info small mt-3 mb-0"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>Ya has abierto la caja gratuita de hoy. Vuelve mañana para abrirla otra vez.</div>
+                }
+                else if (puedeOperar && esGratuita)
                 {
                     <p class="small text-body-secondary mt-2 mb-0">Es una caja gratuita: se abre una vez al día desde la bonificación diaria y suma 25 XP.</p>
                 }
@@ -137,45 +144,100 @@
                 <div class="d-grid gap-2 mt-4 mt-lg-auto pt-lg-4">
                     @if (puedeOperar && esGratuita)
                     {
-                        <a asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria" class="btn btn-primary">Abrir con la bonificación diaria</a>
+                        if (!gratuitaYaAbierta)
+                        {
+                            <a asp-controller="Usuario" asp-action="ReclamarRecompensaDiaria" class="btn btn-primary"><i class="bi bi-gift me-2" aria-hidden="true"></i>Abrir con la bonificación diaria</a>
+                        }
                         <form asp-action="SimularApertura" method="post" class="m-0 d-grid">
                             <input type="hidden" name="p_oid" value="@caja.Id" />
-                            <button type="submit" class="btn btn-outline-secondary">Simular apertura (gratis)</button>
+                            <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-dice-5 me-2" aria-hidden="true"></i>Simular apertura (gratis)</button>
                         </form>
                     }
                     else if (puedeOperar)
                     {
-                        <form asp-action="AbrirCajaSorpresa" method="post" class="m-0 d-grid" data-apertura>
+                        @* Doble validación: el botón abre una ventana de confirmación y solo se cobra al confirmar en ella. *@
+                        <form asp-action="AbrirCajaSorpresa" method="post" class="m-0 d-grid" id="form-apertura" data-apertura>
                             <input type="hidden" name="p_oid" value="@caja.Id" />
                             <input type="hidden" name="p_usuario_oid" value="0" />
-                            <button type="submit" class="btn btn-primary" disabled="@(!puedePagar)">Abrir por <span class="cifra">@precio</span></button>
+                            <button type="submit" class="btn btn-primary" disabled="@(!puedePagar)"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>Abrir por <span class="cifra">@precio</span></button>
                         </form>
                         <form asp-action="SimularApertura" method="post" class="m-0 d-grid">
                             <input type="hidden" name="p_oid" value="@caja.Id" />
-                            <button type="submit" class="btn btn-outline-secondary">Simular apertura (gratis)</button>
+                            <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-dice-5 me-2" aria-hidden="true"></i>Simular apertura (gratis)</button>
                         </form>
                     }
                     @if (puedeOperar && !esGratuita && !puedePagar && User.IsInRole(Roles.Usuario))
                     {
-                        <a asp-controller="Monedero" asp-action="DepositarFondos" class="btn btn-outline-secondary">Depositar fondos</a>
+                        <a asp-controller="Monedero" asp-action="DepositarFondos" class="btn btn-outline-secondary"><i class="bi bi-plus-circle me-2" aria-hidden="true"></i>Depositar fondos</a>
                     }
-                    <a asp-action="Buscar" class="btn btn-outline-secondary">Volver a las cajas</a>
+                    <a asp-action="Buscar" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Volver a las cajas</a>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
+@if (puedeOperar && !esGratuita && puedePagar)
+{
+    <div class="modal fade" id="confirmarApertura" tabindex="-1" aria-labelledby="confirmarAperturaTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="confirmarAperturaTitulo"><i class="bi bi-shield-check text-primary me-2" aria-hidden="true"></i>Confirmar apertura</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-3">Vas a abrir <strong class="text-body-emphasis">@caja.Nombre</strong>. El importe se cobrará de tu monedero y no se puede deshacer.</p>
+                    <dl class="row small mb-0">
+                        <dt class="col-7 text-body-secondary fw-normal">Precio de apertura</dt>
+                        <dd class="col-5 text-end cifra fw-bold text-body-emphasis">@precio</dd>
+                        @if (Model.SaldoUsuario is double saldoModal)
+                        {
+                            <dt class="col-7 text-body-secondary fw-normal">Tu saldo ahora</dt>
+                            <dd class="col-5 text-end cifra">@TextosDominio.Precio(saldoModal, Model.DivisaUsuario)</dd>
+                            <dt class="col-7 text-body-secondary fw-normal">Saldo tras abrir</dt>
+                            <dd class="col-5 text-end cifra mb-0">@saldoTras</dd>
+                        }
+                    </dl>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" data-confirmar-apertura><i class="bi bi-box-seam me-2" aria-hidden="true"></i>Confirmar y abrir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @section Scripts {
     <script>
-        // Apertura en curso: se bloquea el botón para no enviar dos veces y se muestra que la caja se está abriendo.
+        // Doble validación: el primer clic abre la ventana de confirmación; solo "Confirmar y abrir" envía el pago.
+        // Sin JavaScript (o sin la ventana) el formulario se envía como antes.
+        var ventana = document.getElementById('confirmarApertura');
         document.querySelectorAll('form[data-apertura]').forEach(function (form) {
-            form.addEventListener('submit', function () {
+            form.addEventListener('submit', function (evento) {
+                if (ventana && window.bootstrap && form.dataset.confirmada !== 'si') {
+                    evento.preventDefault();
+                    bootstrap.Modal.getOrCreateInstance(ventana).show();
+                    return;
+                }
+                // Apertura en curso: se bloquea el botón para no enviar dos veces y se muestra que la caja se está abriendo.
                 var boton = form.querySelector('button[type=submit]');
                 if (!boton) return;
                 boton.disabled = true;
                 boton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span><span role="status">Abriendo caja…</span>';
             });
         });
+        var confirmar = document.querySelector('[data-confirmar-apertura]');
+        if (confirmar) {
+            confirmar.addEventListener('click', function () {
+                var form = document.getElementById('form-apertura');
+                if (!form) return;
+                confirmar.disabled = true;
+                form.dataset.confirmada = 'si';
+                bootstrap.Modal.getOrCreateInstance(ventana).hide();
+                form.requestSubmit();
+            });
+        }
     </script>
-}
+}

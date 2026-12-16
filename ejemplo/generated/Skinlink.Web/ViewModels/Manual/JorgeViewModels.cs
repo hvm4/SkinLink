@@ -59,6 +59,9 @@ public sealed class CajaBusquedaViewModel
     public List<CajaMisteriosaViewModel> Resultados { get; set; } = new();
 
     public Dictionary<int, int> Recompensas { get; set; } = new();
+
+    // Si el usuario ya abrió hoy la caja gratuita, no se le muestra hasta mañana.
+    public bool RecompensaReclamadaHoy { get; set; }
 }
 
 public sealed class ActivoOperacionesViewModel
@@ -119,4 +122,6 @@ public sealed class CajaAperturaViewModel
 
     public ActivoDigitalViewModel? Resultado { get; set; }
     public bool ResultadoEsSimulacion { get; set; }
-}
+
+    public bool RecompensaReclamadaHoy { get; set; }
+}

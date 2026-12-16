@@ -346,6 +346,7 @@ public static class SeedData
             // PixelWolf
             var m4a4NeoNoir = await NuevoActivo(pixelWolf, "M4A4 | Neo-Noir", "Spectrum 2", 28.60, Rareza.Especial, Condicion.AlgoDesgastado, 0.187, 590);
             var mp9Pulso = await NuevoActivo(pixelWolf, "MP9 | Pulso", "Revolution", 1.20, Rareza.Comun, Condicion.RecienFabricado, 0.044, 12);
+            var akEmperatrizPixel = await NuevoActivo(pixelWolf, "AK-47 | Emperatriz", "Spectrum 2", 85.00, Rareza.Raro, Condicion.AlgoDesgastado, 0.241, 318);
             // LunaByte
             var p250Circuito = await NuevoActivo(lunaByte, "P250 | Circuito", "Revolution", 4.80, Rareza.PocoComun, Condicion.DesgasteMinimo, 0.120, 731);
             var awpNeoNoir = await NuevoActivo(lunaByte, "AWP | Neo-Noir", "Spectrum 2", 39.90, Rareza.Especial, Condicion.AlgoDesgastado, 0.256, 47);
@@ -484,6 +485,12 @@ public static class SeedData
             var intercambioCancelado = await Proponer(lunaByte, neoRift, awpNeoNoir, karambit);
             await Hacer(u => new ejemplo.Application.UseCases.Intercambio.IntercambioUseCase(u)
                 .CancelarIntercambioAsync(intercambioCancelado.Id, lunaByte.Id));
+
+            // --- Más ventas de vendedores con distinta reputación (portada "Recomendado por las valoraciones") ---
+            // Después de los intercambios: el P250 ya es de ZeroLag y el AWP de LunaByte vuelve a estar libre.
+            await Publicar(pixelWolf, akEmperatrizPixel, 79.90);
+            await Publicar(lunaByte, awpNeoNoir, 42.00);
+            await Publicar(zeroLag, p250Circuito, 5.50);
 
             // --- Inventario público de NovaTrade (escaparate del vendedor) ---
             await Paso(u => new InventarioPrivadoService(u).CambiarVisibilidadInventarioAsync(novaTrade.Inventario.Id));

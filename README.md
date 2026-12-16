@@ -258,7 +258,7 @@ Las pantallas propias que aún no se han rehecho siguen la tarjeta de las vistas
 | "Continuar con Steam" y "¿Olvidaste tu contraseña?" | No hay login con Steam ni recuperación de contraseña. En su lugar está el acceso con Google |
 | Textos y composición de Iniciar sesión y Acceso denegado | `Account/Login.cshtml`, `Account/AccessDenied.cshtml` y `AccountController` son de HARIA Web y no tienen regiones protegidas: cualquier cambio se perdería al regenerar. El botón de Google se añade desde `_Layout.cshtml`, sin tocarlos |
 | Notificaciones en la barra | No hay entidad `Notificacion` en el modelo. El saldo y la foto de perfil sí están |
-| "Recomendado para ti" en la portada | Requiere una operación de recomendación (pendiente en el modelo) |
+| "Recomendado para ti" según la actividad del usuario | La portada recomienda según las valoraciones de los vendedores (ver Cobertura de requisitos); no según la actividad de cada usuario |
 | Canje de XP por recompensas en Bonificación diaria | La bonificación del modelo es abrir una caja gratuita y sumar 25 XP; no existe un saldo de XP canjeable |
 | Barra inferior de pestañas en móvil | La navegación móvil es el menú hamburguesa de la barra superior |
 
@@ -279,7 +279,7 @@ Las pantallas propias que aún no se han rehecho siguen la tarjeta de las vistas
 | Niveles de usuario y bonificación diaria | `sumarExperiencia`, `reclamarRecompensaDiaria` |
 | Valoración numérica de vendedores | `ResenaVendedor.puntuacion` (1–5), nota media en la página del vendedor, moderación |
 | Notificar al usuario las transacciones | **Pendiente**: no hay entidad `Notificacion` (requiere cambiar el `.tdm`) |
-| Recomendaciones en la portada según valoraciones y actividad | **Pendiente**: no hay operación de recomendación (requiere cambiar el `.tdm`) |
+| Recomendaciones en la portada según valoraciones | Sección "Recomendado por las valoraciones" de la portada (`HomeController.Index`): ventas disponibles de otros usuarios ordenadas por la nota media de las reseñas visibles de su vendedor (y, a igual nota, por número de reseñas). No usa la actividad de cada usuario |
 
 ## Pruebas
 

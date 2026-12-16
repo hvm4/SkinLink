@@ -29,20 +29,36 @@ public sealed class HomeController : Controller
 
         await using var uow = _unitOfWorkFactory.Create();
         var todasLasVentas = await uow.VentaRepository.ReadAllAsync();
+        var resenas = await uow.ResenaVendedorRepository.ReadAllAsync();
 
-        var ventasAleatorias = todasLasVentas
-            .Where(v => v.EstadoVenta == EstadoVenta.Disponible && v.ActivoDigital is not null)
-            .OrderBy(_ => Random.Shared.Next())
+        // Recomendaciones según las valoraciones: nota media de las reseñas visibles de cada vendedor
+        // (las ocultadas por moderación no cuentan).
+        var valoraciones = resenas
+            .Where(r => !r.Oculta && r.Vendedor is not null)
+            .GroupBy(r => r.Vendedor.Id)
+            .ToDictionary(g => g.Key, g => (Media: g.Average(r => r.Puntuacion), Total: g.Count()));
+
+        // Ventas disponibles de otros usuarios, primero las de los vendedores mejor valorados
+        // (a igual nota, el que tiene más reseñas); los vendedores sin reseñas quedan al final.
+        var yo = User.GetUsuarioId();
+        var ventasRecomendadas = todasLasVentas
+            .Where(v => v.EstadoVenta == EstadoVenta.Disponible && v.ActivoDigital is not null && v.Vendedor is not null)
+            .Where(v => yo is null || v.Vendedor.Id != yo)
+            .OrderByDescending(v => valoraciones.TryGetValue(v.Vendedor.Id, out var val) ? val.Media : 0)
+            .ThenByDescending(v => valoraciones.TryGetValue(v.Vendedor.Id, out var val) ? val.Total : 0)
+            .ThenByDescending(v => v.FechaPublicacion)
             .Take(3)
             .ToList();
 
-        ViewData["ImagenesActivos"] = ventasAleatorias.ToDictionary(
+        ViewData["ValoracionVendedores"] = valoraciones;
+
+        ViewData["ImagenesActivos"] = ventasRecomendadas.ToDictionary(
             v => v.Id,
             v => ImagenesDominio.Skin(
                 v.ActivoDigital!.Imagen,
                 v.ActivoDigital.Atributos?.Rareza ?? Rareza.Comun));
 
-        var modelo = ventasAleatorias
+        var modelo = ventasRecomendadas
             .Select(VentaAssembler.ToViewModel)
             .ToList();
 

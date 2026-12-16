@@ -6,6 +6,7 @@
     var esUsuario = User.IsInRole(Roles.Usuario);
     var yo = User.GetUsuarioId();
     var imagenes = ViewData["ImagenesActivos"] as Dictionary<int, string>;
+    var valoraciones = ViewData["ValoracionVendedores"] as Dictionary<int, (double Media, int Total)>;
     var ventasDestacadas = Model ?? new List<Skinlink.Web.ViewModels.VentaViewModel>();
     var recompensaReclamadaHoy = ViewData["RecompensaReclamadaHoy"] as bool? == true;
 }
@@ -72,8 +73,8 @@ else
         <section class="mb-4" aria-labelledby="ventas-destacadas-titulo">
             <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-3">
                 <div>
-                    <h2 id="ventas-destacadas-titulo" class="h4 mb-0">Artículos destacados en venta</h2>
-                    <p class="small text-body-secondary mb-0">Selección aleatoria del mercado disponible ahora mismo.</p>
+                    <h2 id="ventas-destacadas-titulo" class="h4 mb-0"><i class="bi bi-star-fill text-primary me-2" aria-hidden="true"></i>Recomendado por las valoraciones</h2>
+                    <p class="small text-body-secondary mb-0">Ventas disponibles de los vendedores mejor valorados por la comunidad.</p>
                 </div>
                 <a asp-controller="ActivoDigital" asp-action="Buscar" class="btn btn-outline-secondary btn-sm">Ver todas las ventas</a>
             </div>
@@ -95,6 +96,17 @@ else
                                     <span class="badge text-bg-success">Disponible</span>
                                     <span class="small text-body-secondary">Vendedor: @v.VendedorLabel</span>
                                 </div>
+                                @if (valoraciones is not null && v.VendedorId is int vendedorId && valoraciones.TryGetValue(vendedorId, out var valoracion))
+                                {
+                                    <p class="small mb-2">
+                                        <i class="bi bi-star-fill text-warning me-1" aria-hidden="true"></i><span class="cifra fw-bold text-body-emphasis">@valoracion.Media.ToString("0.0")</span>
+                                        <span class="text-body-secondary">/ 5 · @valoracion.Total @(valoracion.Total == 1 ? "reseña" : "reseñas")</span>
+                                    </p>
+                                }
+                                else
+                                {
+                                    <p class="small text-body-secondary mb-2">Vendedor sin reseñas todavía</p>
+                                }
                                 <h3 class="h5 mb-1">@v.ActivoDigitalLabel</h3>
                                 <p class="cifra fs-4 fw-bold text-body-emphasis mb-3">@TextosDominio.Precio(v.PrecioVentaValor, v.PrecioVentaDivisa)</p>
                                 <div class="d-flex flex-wrap gap-2 mt-auto">

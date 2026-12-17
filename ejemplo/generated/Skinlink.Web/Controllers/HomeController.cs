@@ -22,9 +22,10 @@ public sealed class HomeController : Controller
 
     public async Task<IActionResult> Index()
     {
+        // El administrador tiene su propio panel; el generado por HARIA queda en "Todas las entidades".
         if (User.EsAdministrador())
         {
-            return View();
+            return View("PanelAdmin", await CrearPanelAdminAsync());
         }
 
         await using var uow = _unitOfWorkFactory.Create();
@@ -66,6 +67,39 @@ public sealed class HomeController : Controller
         ViewData["RecompensaReclamadaHoy"] = await RecompensaDiaria.ReclamadaHoyAsync(_unitOfWorkFactory, User);
 
         return View("Inicio", modelo);
+    }
+
+    // Panel generado por HARIA Web con el CRUD de todas las entidades (menú Administración → Todas las entidades).
+    [Authorize(Roles = Roles.Administrador)]
+    public IActionResult Entidades() => View("Index");
+
+    private async Task<PanelAdminViewModel> CrearPanelAdminAsync()
+    {
+        await using var uow = _unitOfWorkFactory.Create();
+        var usuarios = await uow.UsuarioRepository.ReadAllAsync();
+        var ventas = await uow.VentaRepository.ReadAllAsync();
+        var intercambios = await uow.IntercambioRepository.ReadAllAsync();
+        var resenas = await uow.ResenaVendedorRepository.ReadAllAsync();
+        var cajas = await uow.CajaMisteriosaRepository.ReadAllAsync();
+        var auditoria = await uow.RegistroAuditoriaRepository.ReadAllAsync();
+
+        // Solo cuentas de usuario: los administradores no cuentan como clientes.
+        var clientes = usuarios.Where(u => u is not ejemplo.Domain.Entities.Administrador).ToList();
+        return new PanelAdminViewModel
+        {
+            Usuarios = clientes.Count,
+            Suspendidos = clientes.Count(u => u.Estado == EstadoCuenta.Suspendido),
+            SinVerificar = clientes.Count(u => !u.Verificado && u.Estado != EstadoCuenta.Suspendido),
+            VentasDisponibles = ventas.Count(v => v.EstadoVenta == EstadoVenta.Disponible),
+            IntercambiosPendientes = intercambios.Count(i => i.Estado == EstadoIntercambio.Pendiente),
+            ResenasOcultas = resenas.Count(r => r.Oculta),
+            CajasActivas = cajas.Count(c => c.Activa),
+            UltimaActividad = auditoria
+                .OrderByDescending(r => r.Fecha)
+                .Take(5)
+                .Select(RegistroAuditoriaItem.Desde)
+                .ToList()
+        };
     }
 
     public IActionResult Privacy() => View();

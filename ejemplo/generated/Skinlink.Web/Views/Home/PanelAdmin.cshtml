@@ -1,0 +1,147 @@
+@model Skinlink.Web.ViewModels.PanelAdminViewModel
+@{
+    ViewData["Title"] = "Panel de administración";
+    // Accesos agrupados por tarea. Las pantallas propias van primero; el CRUD generado queda en "Todas las entidades".
+    var secciones = new[]
+    {
+        new
+        {
+            Titulo = "Usuarios y cuentas", Icono = "bi-people",
+            Enlaces = new (string Controlador, string Accion, string Texto, string Ayuda, string Icono)[]
+            {
+                ("Usuario", "Index", "Gestión de usuarios", "Ficha, verificación, suspensión y experiencia", "bi-people"),
+                ("Administrador", "ActualizarEstadoKYC", "Actualizar estado KYC", "Activar o suspender cuentas con auditoría", "bi-shield-check"),
+                ("Usuario", "FiltrarUsuariosPorEstado", "Filtrar usuarios por estado", "Activos o suspendidos", "bi-funnel"),
+                ("Administrador", "Create", "Crear administrador", "Alta de una cuenta con rol administrador", "bi-person-badge")
+            }
+        },
+        new
+        {
+            Titulo = "Mercado y dinero", Icono = "bi-shop",
+            Enlaces = new (string Controlador, string Accion, string Texto, string Ayuda, string Icono)[]
+            {
+                ("Venta", "FiltrarVentasPorEstado", "Ventas por estado", "Disponibles, en proceso, completadas y canceladas", "bi-tag"),
+                ("Transaccion", "FiltrarTransaccionesPorRangoFechas", "Transacciones", "Movimientos de todos los monederos", "bi-arrow-left-right"),
+                ("Monedero", "AjustarSaldo", "Ajustar saldo", "Corregir el saldo de un monedero", "bi-wallet2"),
+                ("ConfiguracionSistema", "Comision", "Comisión de mercado", "Tramos de comisión sobre cada venta", "bi-cash-coin")
+            }
+        },
+        new
+        {
+            Titulo = "Catálogo y cajas", Icono = "bi-box-seam",
+            Enlaces = new (string Controlador, string Accion, string Texto, string Ayuda, string Icono)[]
+            {
+                ("CajaMisteriosa", "Buscar", "Cajas misteriosas", "Cajas, precios y probabilidades", "bi-box-seam"),
+                ("CajaMisteriosa", "Index", "Gestionar cajas", "Crear, editar y activar cajas con sus drops", "bi-sliders"),
+                ("ArticuloCatalogo", "Descuento", "Descuentos del catálogo", "Porcentaje y fecha de fin de cada artículo", "bi-percent"),
+                ("ActivoDigital", "Buscar", "Activos digitales", "Buscar y revisar cualquier skin", "bi-grid")
+            }
+        },
+        new
+        {
+            Titulo = "Moderación y control", Icono = "bi-shield-lock",
+            Enlaces = new (string Controlador, string Accion, string Texto, string Ayuda, string Icono)[]
+            {
+                ("ResenaVendedor", "Moderacion", "Moderación de reseñas", "Ocultar o restaurar reseñas", "bi-chat-square-text"),
+                ("RegistroAuditoria", "Registro", "Registro de auditoría", "Quién hizo cada acción de administración", "bi-journal-text"),
+                ("Intercambio", "Index", "Intercambios", "Todas las propuestas entre usuarios", "bi-arrow-repeat"),
+                ("InventarioPrivado", "Visibilidad", "Visibilidad de inventarios", "Inventarios públicos o privados", "bi-eye")
+            }
+        }
+    };
+    var indicadores = new (string Texto, int Valor, string Ayuda, string Icono, string Controlador, string Accion)[]
+    {
+        ("Usuarios", Model.Usuarios, $"{Model.Suspendidos} suspendidos", "bi-people", "Usuario", "Index"),
+        ("Sin verificar", Model.SinVerificar, "Identidad pendiente (KYC)", "bi-person-exclamation", "Usuario", "Index"),
+        ("Ventas disponibles", Model.VentasDisponibles, $"{Model.CajasActivas} cajas activas", "bi-tag", "Venta", "FiltrarVentasPorEstado"),
+        ("Intercambios pendientes", Model.IntercambiosPendientes, $"{Model.ResenasOcultas} reseñas ocultas", "bi-arrow-repeat", "Intercambio", "Index")
+    };
+}
+
+<div class="mb-4 d-flex flex-column flex-md-row align-items-md-end justify-content-md-between gap-3">
+    <div>
+        <p class="small fw-semibold text-primary mb-1">Administración</p>
+        <h1 class="h2 mb-1">Panel de administración</h1>
+        <p class="text-body-secondary mb-0">Estado de la plataforma y acceso a las tareas de gestión. Las acciones sobre cuentas y reseñas quedan auditadas.</p>
+    </div>
+    <div class="d-grid d-sm-flex gap-2 flex-shrink-0">
+        <a asp-controller="Usuario" asp-action="Index" class="btn btn-primary text-nowrap"><i class="bi bi-people me-2" aria-hidden="true"></i>Gestionar usuarios</a>
+    </div>
+</div>
+
+<partial name="_MensajesOperacion" />
+
+<section aria-label="Indicadores" class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+    @foreach (var i in indicadores)
+    {
+        <div class="col">
+            <a asp-controller="@i.Controlador" asp-action="@i.Accion" class="card h-100 text-decoration-none">
+                <div class="card-body p-3 p-md-4">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <span class="small text-body-secondary">@i.Texto</span>
+                        <i class="bi @i.Icono text-primary" aria-hidden="true"></i>
+                    </div>
+                    <p class="cifra fs-2 fw-bold text-body-emphasis mb-1">@i.Valor</p>
+                    <p class="small text-body-secondary mb-0">@i.Ayuda</p>
+                </div>
+            </a>
+        </div>
+    }
+</section>
+
+<div class="row g-3 mb-4">
+    @foreach (var seccion in secciones)
+    {
+        <div class="col-12 col-md-6">
+            <section class="card h-100" aria-label="@seccion.Titulo">
+                <div class="card-body p-3 p-md-4">
+                    <h2 class="h5 mb-3"><i class="bi @seccion.Icono text-primary me-2" aria-hidden="true"></i>@seccion.Titulo</h2>
+                    <div class="list-group list-group-flush">
+                        @foreach (var e in seccion.Enlaces)
+                        {
+                            <a asp-controller="@e.Controlador" asp-action="@e.Accion" class="list-group-item list-group-item-action bg-transparent d-flex align-items-center gap-3 px-0">
+                                <i class="bi @e.Icono fs-5 text-body-secondary" aria-hidden="true"></i>
+                                <span class="flex-grow-1">
+                                    <span class="d-block fw-semibold text-body-emphasis">@e.Texto</span>
+                                    <span class="d-block small text-body-secondary">@e.Ayuda</span>
+                                </span>
+                                <i class="bi bi-chevron-right text-body-secondary" aria-hidden="true"></i>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </section>
+        </div>
+    }
+</div>
+
+<section class="card mb-4" aria-labelledby="actividad-titulo">
+    <div class="card-body p-3 p-md-4">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+            <h2 id="actividad-titulo" class="h5 mb-0"><i class="bi bi-clock-history text-primary me-2" aria-hidden="true"></i>Actividad reciente</h2>
+            <a asp-controller="RegistroAuditoria" asp-action="Registro" class="btn btn-sm btn-outline-secondary">Ver registro completo</a>
+        </div>
+        @if (Model.UltimaActividad.Count == 0)
+        {
+            <p class="text-body-secondary mb-0">Todavía no hay acciones de administración registradas.</p>
+        }
+        else
+        {
+            <ul class="list-unstyled d-grid gap-2 mb-0">
+                @foreach (var r in Model.UltimaActividad)
+                {
+                    <li class="border rounded-3 bg-body-tertiary p-3 d-flex flex-column flex-sm-row gap-2 align-items-sm-center">
+                        <span class="badge @r.ClaseEtiqueta flex-shrink-0"><i class="bi @r.Icono me-1" aria-hidden="true"></i>@r.Tipo</span>
+                        <span class="flex-grow-1 text-break">@r.Detalle</span>
+                        <span class="small text-body-secondary text-nowrap">@r.Administrador · <span class="cifra">@r.Fecha.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</section>
+
+<p class="small text-body-secondary mb-0">
+    <i class="bi bi-grid-3x3-gap me-1" aria-hidden="true"></i>¿Necesitas editar cualquier registro?
+    <a asp-controller="Home" asp-action="Entidades">Todas las entidades</a> abre el panel de gestión generado por HARIA con el CRUD completo.
+</p>
